@@ -156,7 +156,18 @@
     "webhooksPrivate": "Webhooks vers le réseau local",
     "webhooksPrivateHint": "Permet aux webhooks sortants d'atteindre des adresses du réseau de la plage. Par défaut : désactivé.",
     "retentionDays": "Jours de conservation des tentatives de webhook",
-    "retentionDaysHint": "De 1 à 365. Vide = {{days}} jours."
+    "retentionDaysHint": "De 1 à 365. Vide = {{days}} jours.",
+    "idleTimeout": "Déconnexion automatique après inactivité",
+    "idleTimeoutHint": "Après ce délai sans activité, le panneau redemande le mot de passe, à tous les utilisateurs et aussi depuis le réseau local. Utile si l'ordinateur de la caisse est partagé. L'application mobile ne change pas.",
+    "idleTimeoutDefault": "Par défaut (7 jours)",
+    "idleTimeouts": {
+      "15m": "15 minutes",
+      "1h": "1 heure",
+      "8h": "8 heures (un service)",
+      "24h": "1 jour",
+      "168h": "7 jours",
+      "720h": "30 jours"
+    }
   },
   "restart": {
     "title": "Redémarrage du serveur interne…",

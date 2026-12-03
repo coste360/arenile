@@ -228,9 +228,10 @@ func New(d Deps) http.Handler {
 			auth.NewRateLimiter(d.Clock, demoPairingsGlobalPerHour, time.Hour),
 		)
 	}
-	sessionTTL := 7 * 24 * time.Hour
+	// CSRF cookie lifetime: as long as the session cookie (absolute cap).
+	sessionTTL := 30 * 24 * time.Hour
 	if d.Auth != nil {
-		sessionTTL = d.Auth.SessionTTL()
+		sessionTTL = d.Auth.CookieMaxAge()
 	}
 
 	var pluginOrigins []string

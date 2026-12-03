@@ -123,6 +123,10 @@ func configurationToAPI(c control.Configuration) api.DesktopConfiguration {
 		l := api.DesktopAdvancedConfigurationLogLevel(c.Advanced.LogLevel)
 		out.Advanced.LogLevel = &l
 	}
+	if c.Advanced.SessionIdleTimeout != "" {
+		d := api.DesktopAdvancedConfigurationSessionIdleTimeout(c.Advanced.SessionIdleTimeout)
+		out.Advanced.SessionIdleTimeout = &d
+	}
 	return out
 }
 
@@ -140,6 +144,9 @@ func configurationFromAPI(a api.DesktopConfigurationUpdate) control.Configuratio
 	}
 	if a.Mail.Port != nil {
 		u.Mail.Port = *a.Mail.Port
+	}
+	if a.Advanced.SessionIdleTimeout != nil {
+		u.Advanced.SessionIdleTimeout = string(*a.Advanced.SessionIdleTimeout)
 	}
 	if a.Advanced.LogLevel != nil {
 		u.Advanced.LogLevel = string(*a.Advanced.LogLevel)

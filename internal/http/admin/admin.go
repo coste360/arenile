@@ -169,13 +169,13 @@ func (h *Handlers) Login(w http.ResponseWriter, r *http.Request) {
 		problem.Error(w, r, h.Log, err)
 		return
 	}
-	ttl := h.Auth.SessionTTL()
+	ttl := h.Auth.CookieMaxAge()
 	// Secure is configurable so that plain-HTTP local development works; a
 	// request over TLS always gets Secure cookies (middleware.CookieSecure).
 	secure := middleware.CookieSecure(r, h.SecureCookies)
 	http.SetCookie(w, &http.Cookie{ //nolint:gosec // G124: Secure set from config (HTTPS base URL) or the TLS request
 		Name: middleware.SessionCookie, Value: res.Token, Path: "/", HttpOnly: true, Secure: secure,
-		SameSite: http.SameSiteLaxMode, MaxAge: int(ttl.Seconds()), Expires: res.ExpiresAt,
+		SameSite: http.SameSiteLaxMode, MaxAge: int(ttl.Seconds()),
 	})
 	// Rotate the CSRF token together with the session.
 	middleware.SetCSRFCookie(w, middleware.NewCSRFToken(), secure, ttl)

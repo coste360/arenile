@@ -9881,6 +9881,11 @@ export interface components {
             webhooks_allow_private?: boolean;
             /** @description `ARENILE_WEBHOOK_ATTEMPT_RETENTION_DAYS` (predefinito 30). */
             webhook_attempt_retention_days?: number;
+            /**
+             * @description `ARENILE_SESSION_IDLE_TIMEOUT`: uscita automatica dal pannello dopo questo tempo senza attività (predefinito `168h`, 7 giorni). Vale per tutti gli utenti, anche dalla rete locale; non tocca l'app mobile, che usa il token del dispositivo. Le sessioni registrano l'attività ogni 5 minuti, quindi con `15m` l'uscita arriva tra 10 e 15 minuti dopo l'ultima azione.
+             * @enum {string}
+             */
+            session_idle_timeout?: "15m" | "1h" | "8h" | "24h" | "168h" | "720h";
         };
         DesktopConfiguration: {
             mail: components["schemas"]["DesktopMailConfiguration"];

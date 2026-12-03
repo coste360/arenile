@@ -282,7 +282,9 @@ func (a *App) wire() error {
 	c := a.opts.clock
 	x := a.opts.ext
 	aw := audit.NewWriter(c)
-	authSvc, err := auth.NewService(a.db, c, a.keys, aw, a.log, auth.Options{RequireTOTPForOwners: a.cfg.RequireTOTPForOwners})
+	authSvc, err := auth.NewService(a.db, c, a.keys, aw, a.log, auth.Options{
+		RequireTOTPForOwners: a.cfg.RequireTOTPForOwners, SessionTTL: a.cfg.SessionIdleTimeout,
+	})
 	if err != nil {
 		return err
 	}

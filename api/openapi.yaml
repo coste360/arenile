@@ -24315,6 +24315,14 @@ components:
           minimum: 1
           maximum: 365
           description: "`ARENILE_WEBHOOK_ATTEMPT_RETENTION_DAYS` (predefinito 30)."
+        session_idle_timeout:
+          type: string
+          enum: ["15m", "1h", "8h", "24h", "168h", "720h"]
+          description: >-
+            `ARENILE_SESSION_IDLE_TIMEOUT`: uscita automatica dal pannello dopo questo tempo senza attività
+            (predefinito `168h`, 7 giorni). Vale per tutti gli utenti, anche dalla rete locale; non tocca l'app
+            mobile, che usa il token del dispositivo. Le sessioni registrano l'attività ogni 5 minuti, quindi con
+            `15m` l'uscita arriva tra 10 e 15 minuti dopo l'ultima azione.
     DesktopConfiguration:
       type: object
       required: [mail, advanced]

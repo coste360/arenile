@@ -261,3 +261,46 @@ func TestService_APIKeysAndCrossTenant(t *testing.T) {
 		}
 	})
 }
+
+// TestService_SessionIdleTimeout_Scenario: with a short idle timeout
+// (ARENILE_SESSION_IDLE_TIMEOUT, ADR 0031) a session in use stays valid
+// past the timeout counted from the login, and one left idle expires.
+func TestService_SessionIdleTimeout_Scenario(t *testing.T) {
+	storetest.Each(t, func(t *testing.T, db *store.DB) {
+		ctx := context.Background()
+		c := clock.NewFake(time.Date(2027, 7, 1, 9, 0, 0, 0, time.UTC))
+		kr, err := crypto.NewKeyRing(bytes.Repeat([]byte{3}, 32))
+		if err != nil {
+			t.Fatal(err)
+		}
+		s, err := auth.NewService(db, c, kr, audit.NewWriter(c), nil, auth.Options{Argon2: &fast, SessionTTL: time.Hour})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if s.CookieMaxAge() != 30*24*time.Hour {
+			t.Fatalf("cookie max age %v: the cookie must outlive the idle timeout", s.CookieMaxAge())
+		}
+		if _, err := s.CreateOwner(ctx, auth.CreateOwnerInput{Email: "o@lido.it", Name: "O", Password: "supersecret1", OrganizationName: "Org"}); err != nil {
+			t.Fatal(err)
+		}
+		active, err := s.Login(ctx, auth.LoginInput{Email: "o@lido.it", Password: "supersecret1"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		idle, err := s.Login(ctx, auth.LoginInput{Email: "o@lido.it", Password: "supersecret1"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		// Used every 20 minutes for 3 hours: still valid.
+		for range 9 {
+			c.Advance(20 * time.Minute)
+			if _, err := s.AuthenticateSession(ctx, active.Token); err != nil {
+				t.Fatalf("active session after %v: %v", c.Now().Sub(time.Date(2027, 7, 1, 9, 0, 0, 0, time.UTC)), err)
+			}
+		}
+		// Never used since the login, 3 hours ago: expired.
+		if _, err := s.AuthenticateSession(ctx, idle.Token); !errors.Is(err, auth.ErrUnauthenticated) {
+			t.Fatalf("idle session: %v", err)
+		}
+	})
+}

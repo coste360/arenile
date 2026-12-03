@@ -77,8 +77,13 @@ func NewService(db bun.IDB, c clock.Clock, keys *crypto.KeyRing, aw *audit.Write
 // Hasher exposes the password hasher (CLI).
 func (s *Service) Hasher() *Hasher { return s.hasher }
 
-// SessionTTL returns the configured session lifetime (cookie Max-Age).
+// SessionTTL returns the sliding idle lifetime of a session.
 func (s *Service) SessionTTL() time.Duration { return s.opts.SessionTTL }
+
+// CookieMaxAge is the Max-Age of the session and CSRF cookies: the absolute
+// lifetime of a session. The cookies are not refreshed on activity, so they
+// must outlive the idle timeout; the server expires idle sessions itself.
+func (s *Service) CookieMaxAge() time.Duration { return s.opts.SessionMaxAge }
 
 // LoginInput is a login attempt.
 type LoginInput struct {

@@ -909,6 +909,36 @@ func (e DesktopAdvancedConfigurationLogLevel) Valid() bool {
 	}
 }
 
+// Defines values for DesktopAdvancedConfigurationSessionIdleTimeout.
+const (
+	N15m  DesktopAdvancedConfigurationSessionIdleTimeout = "15m"
+	N168h DesktopAdvancedConfigurationSessionIdleTimeout = "168h"
+	N1h   DesktopAdvancedConfigurationSessionIdleTimeout = "1h"
+	N24h  DesktopAdvancedConfigurationSessionIdleTimeout = "24h"
+	N720h DesktopAdvancedConfigurationSessionIdleTimeout = "720h"
+	N8h   DesktopAdvancedConfigurationSessionIdleTimeout = "8h"
+)
+
+// Valid indicates whether the value is a known member of the DesktopAdvancedConfigurationSessionIdleTimeout enum.
+func (e DesktopAdvancedConfigurationSessionIdleTimeout) Valid() bool {
+	switch e {
+	case N15m:
+		return true
+	case N168h:
+		return true
+	case N1h:
+		return true
+	case N24h:
+		return true
+	case N720h:
+		return true
+	case N8h:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for DesktopBackupReason.
 const (
 	DesktopBackupReasonDaily      DesktopBackupReason = "daily"
@@ -6386,6 +6416,9 @@ type DesktopAdvancedConfiguration struct {
 	// RequireTotpForOwners `ARENILE_REQUIRE_TOTP_FOR_OWNERS` (predefinito falso).
 	RequireTotpForOwners *bool `json:"require_totp_for_owners,omitempty"`
 
+	// SessionIdleTimeout `ARENILE_SESSION_IDLE_TIMEOUT`: uscita automatica dal pannello dopo questo tempo senza attività (predefinito `168h`, 7 giorni). Vale per tutti gli utenti, anche dalla rete locale; non tocca l'app mobile, che usa il token del dispositivo. Le sessioni registrano l'attività ogni 5 minuti, quindi con `15m` l'uscita arriva tra 10 e 15 minuti dopo l'ultima azione.
+	SessionIdleTimeout *DesktopAdvancedConfigurationSessionIdleTimeout `json:"session_idle_timeout,omitempty"`
+
 	// WebhookAttemptRetentionDays `ARENILE_WEBHOOK_ATTEMPT_RETENTION_DAYS` (predefinito 30).
 	WebhookAttemptRetentionDays *int `json:"webhook_attempt_retention_days,omitempty"`
 
@@ -6395,6 +6428,9 @@ type DesktopAdvancedConfiguration struct {
 
 // DesktopAdvancedConfigurationLogLevel `ARENILE_LOG_LEVEL` (predefinito `info`).
 type DesktopAdvancedConfigurationLogLevel string
+
+// DesktopAdvancedConfigurationSessionIdleTimeout `ARENILE_SESSION_IDLE_TIMEOUT`: uscita automatica dal pannello dopo questo tempo senza attività (predefinito `168h`, 7 giorni). Vale per tutti gli utenti, anche dalla rete locale; non tocca l'app mobile, che usa il token del dispositivo. Le sessioni registrano l'attività ogni 5 minuti, quindi con `15m` l'uscita arriva tra 10 e 15 minuti dopo l'ultima azione.
+type DesktopAdvancedConfigurationSessionIdleTimeout string
 
 // DesktopBackup defines model for DesktopBackup.
 type DesktopBackup struct {

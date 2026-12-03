@@ -166,6 +166,8 @@ type AdvancedConfiguration struct {
 	RequireTOTPForOwners        *bool
 	WebhooksAllowPrivate        *bool
 	WebhookAttemptRetentionDays *int
+	// SessionIdleTimeout is a Go duration among the offered choices ("" = default).
+	SessionIdleTimeout string
 }
 
 // Configuration is the configuration of the internal server editable from

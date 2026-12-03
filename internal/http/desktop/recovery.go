@@ -89,11 +89,11 @@ func (h *Handlers) CompleteDesktopPasswordRecovery(w http.ResponseWriter, r *htt
 		problem.Error(w, r, h.Log, err)
 		return
 	}
-	ttl := h.Auth.SessionTTL()
+	ttl := h.Auth.CookieMaxAge()
 	secure := middleware.CookieSecure(r, h.SecureCookies)
 	http.SetCookie(w, &http.Cookie{ //nolint:gosec // G124: Secure follows the configuration (loopback HTTP on the desktop) or the TLS request
 		Name: middleware.SessionCookie, Value: res.Token, Path: "/", HttpOnly: true, Secure: secure,
-		SameSite: http.SameSiteLaxMode, MaxAge: int(ttl.Seconds()), Expires: res.ExpiresAt,
+		SameSite: http.SameSiteLaxMode, MaxAge: int(ttl.Seconds()),
 	})
 	middleware.SetCSRFCookie(w, middleware.NewCSRFToken(), secure, ttl)
 	h.Log.Info("desktop password recovered", "user_id", res.Principal.UserID)

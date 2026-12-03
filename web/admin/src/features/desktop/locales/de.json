@@ -156,7 +156,18 @@
     "webhooksPrivate": "Webhooks ins lokale Netzwerk",
     "webhooksPrivateHint": "Erlaubt ausgehenden Webhooks, Adressen im Netzwerk des Strandbads zu erreichen. Standard: aus.",
     "retentionDays": "Aufbewahrung der Webhook-Versuche in Tagen",
-    "retentionDaysHint": "Von 1 bis 365. Leer = {{days}} Tage."
+    "retentionDaysHint": "Von 1 bis 365. Leer = {{days}} Tage.",
+    "idleTimeout": "Automatische Abmeldung bei Inaktivität",
+    "idleTimeoutHint": "Nach dieser Zeit ohne Aktivität fragt das Panel erneut nach dem Passwort, für alle Benutzer und auch im lokalen Netz. Nützlich, wenn der Kassen-PC geteilt wird. Die mobile App ändert sich nicht.",
+    "idleTimeoutDefault": "Standard (7 Tage)",
+    "idleTimeouts": {
+      "15m": "15 Minuten",
+      "1h": "1 Stunde",
+      "8h": "8 Stunden (eine Schicht)",
+      "24h": "1 Tag",
+      "168h": "7 Tage",
+      "720h": "30 Tage"
+    }
   },
   "restart": {
     "title": "Interner Server wird neu gestartet…",

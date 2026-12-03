@@ -106,6 +106,22 @@ describe('DesktopConfigurationSection', () => {
     });
   });
 
+  it('keeps the saved automatic sign-out', async () => {
+    const user = userEvent.setup();
+    const { fetchMock } = renderApp(
+      PAGE,
+      routes({
+        [`GET ${CONFIG}`]: () =>
+          json(200, { ...CONFIGURATION, advanced: { session_idle_timeout: '8h' } }),
+        [`PUT ${CONFIG}`]: () => json(202, CONFIGURATION),
+      }),
+    );
+    expect((await screen.findAllByText('8 ore (un turno)')).length).toBeGreaterThan(0);
+    await user.click(screen.getByRole('button', { name: 'Salva e riavvia' }));
+    const body = await putBody(fetchMock);
+    expect((body.advanced as Record<string, unknown>).session_idle_timeout).toBe('8h');
+  });
+
   it('removes the saved password only on request, a typed one replaces it', async () => {
     const user = userEvent.setup();
     const { fetchMock } = renderApp(

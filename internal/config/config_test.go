@@ -30,7 +30,7 @@ func TestParse_Defaults(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if cfg.Addr != ":8080" || cfg.DataDir != "/data" || !cfg.AutoMigrate || cfg.HoldTTL != 10*time.Minute ||
+	if cfg.Addr != ":8080" || cfg.DataDir != "/data" || !cfg.AutoMigrate || cfg.HoldTTL != 10*time.Minute || cfg.SessionIdleTimeout != DefaultSessionIdleTimeout ||
 		cfg.LogLevel != slog.LevelInfo || cfg.Telemetry || cfg.RequireTOTPForOwners || cfg.Dev {
 		t.Fatalf("unexpected defaults: %+v", cfg)
 	}
@@ -57,6 +57,7 @@ func TestParse_AllValues(t *testing.T) {
 		EnvSMTPURL:              "smtp://user:pass@mail:587",
 		EnvMailFrom:             "Lido <noreply@lido.it>",
 		EnvHoldTTL:              "15m",
+		EnvSessionIdleTimeout:   "8h",
 		EnvLogLevel:             "debug",
 		EnvTrustedProxies:       "10.0.0.0/8, 192.168.1.1",
 		EnvRequireTOTPForOwners: "true",
@@ -70,7 +71,7 @@ func TestParse_AllValues(t *testing.T) {
 	if cfg.BaseURL != "https://prenota.lido.it" {
 		t.Fatalf("base url not normalised: %q", cfg.BaseURL)
 	}
-	if !cfg.UsesPostgres() || cfg.AutoMigrate || cfg.HoldTTL != 15*time.Minute || cfg.LogLevel != slog.LevelDebug {
+	if !cfg.UsesPostgres() || cfg.AutoMigrate || cfg.HoldTTL != 15*time.Minute || cfg.SessionIdleTimeout != 8*time.Hour || cfg.LogLevel != slog.LevelDebug {
 		t.Fatalf("unexpected: %+v", cfg)
 	}
 	if len(cfg.SecretKeys) != 2 || len(cfg.TLSAutocertDomains) != 2 || cfg.TLSAutocertDomains[0] != "prenota.lido.it" {
@@ -103,6 +104,9 @@ func TestParse_Invalid(t *testing.T) {
 		{"stripe url off loopback in production", map[string]string{EnvStripeAPIURL: "https://stripe-mock.example.com"}},
 		{"stripe url plain http off loopback", map[string]string{EnvStripeAPIURL: "http://stripe-mock.example.com", EnvDev: "true"}},
 		{"negative ttl", map[string]string{EnvHoldTTL: "-1m"}},
+		{"idle timeout not a duration", map[string]string{EnvSessionIdleTimeout: "eight hours"}},
+		{"idle timeout too short", map[string]string{EnvSessionIdleTimeout: "14m"}},
+		{"idle timeout too long", map[string]string{EnvSessionIdleTimeout: "721h"}},
 		{"bad level", map[string]string{EnvLogLevel: "verbose"}},
 		{"bad cidr", map[string]string{EnvTrustedProxies: "10.0.0.0/99"}},
 		{"bad base url", map[string]string{EnvBaseURL: "prenota.lido.it"}},

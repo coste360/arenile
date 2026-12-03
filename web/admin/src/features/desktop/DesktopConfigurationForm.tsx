@@ -61,6 +61,7 @@ const configurationSchema = z.object({
   }),
   advanced: z.object({
     log_level: z.enum(['', 'debug', 'info', 'warn', 'error']),
+    session_idle_timeout: z.enum(['', '15m', '1h', '8h', '24h', '168h', '720h']),
     require_totp_for_owners: z.boolean(),
     webhooks_allow_private: z.boolean(),
     webhook_attempt_retention_days: optionalInt(1, 365, 'desktop:validation.retentionDays'),
@@ -82,6 +83,7 @@ function toValues(c: DesktopConfiguration): ConfigurationValues {
     },
     advanced: {
       log_level: c.advanced.log_level ?? '',
+      session_idle_timeout: c.advanced.session_idle_timeout ?? '',
       require_totp_for_owners: c.advanced.require_totp_for_owners ?? false,
       webhooks_allow_private: c.advanced.webhooks_allow_private ?? false,
       webhook_attempt_retention_days:
@@ -113,6 +115,9 @@ function toUpdate(v: ConfigurationValues, clearPassword: boolean): DesktopConfig
     },
     advanced: {
       ...(advanced.log_level ? { log_level: advanced.log_level } : {}),
+      ...(advanced.session_idle_timeout
+        ? { session_idle_timeout: advanced.session_idle_timeout }
+        : {}),
       require_totp_for_owners: advanced.require_totp_for_owners,
       webhooks_allow_private: advanced.webhooks_allow_private,
       ...(advanced.webhook_attempt_retention_days
@@ -175,6 +180,16 @@ function ConfigurationForm({ initial }: { initial: DesktopConfiguration }) {
     { value: 'info', label: t('advanced.logLevels.info') },
     { value: 'warn', label: t('advanced.logLevels.warn') },
     { value: 'error', label: t('advanced.logLevels.error') },
+  ];
+
+  const idleTimeouts = [
+    { value: '', label: t('advanced.idleTimeoutDefault') },
+    { value: '15m', label: t('advanced.idleTimeouts.15m') },
+    { value: '1h', label: t('advanced.idleTimeouts.1h') },
+    { value: '8h', label: t('advanced.idleTimeouts.8h') },
+    { value: '24h', label: t('advanced.idleTimeouts.24h') },
+    { value: '168h', label: t('advanced.idleTimeouts.168h') },
+    { value: '720h', label: t('advanced.idleTimeouts.720h') },
   ];
 
   return (
@@ -330,6 +345,22 @@ function ConfigurationForm({ initial }: { initial: DesktopConfiguration }) {
               </Button>
             }
           >
+            <FieldRow
+              control={form.control}
+              name="advanced.session_idle_timeout"
+              label={t('advanced.idleTimeout')}
+              description={t('advanced.idleTimeoutHint')}
+            >
+              {(field) => (
+                <OptionSelect
+                  value={field.value}
+                  onChange={field.onChange}
+                  onBlur={field.onBlur}
+                  name={field.name}
+                  options={idleTimeouts}
+                />
+              )}
+            </FieldRow>
             <FieldRow
               control={form.control}
               name="advanced.log_level"

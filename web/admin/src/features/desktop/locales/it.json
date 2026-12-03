@@ -156,7 +156,18 @@
     "webhooksPrivate": "Webhook verso la rete locale",
     "webhooksPrivateHint": "Permette ai webhook in uscita di raggiungere indirizzi della rete del lido. Predefinito: disattivato.",
     "retentionDays": "Giorni di conservazione dei tentativi dei webhook",
-    "retentionDaysHint": "Da 1 a 365. Vuoto = {{days}} giorni."
+    "retentionDaysHint": "Da 1 a 365. Vuoto = {{days}} giorni.",
+    "idleTimeout": "Uscita automatica dopo inattività",
+    "idleTimeoutHint": "Dopo questo tempo senza attività il pannello chiede di nuovo la password, a tutti gli utenti e anche dalla rete locale. Utile se il computer della cassa è condiviso. L'app mobile non cambia.",
+    "idleTimeoutDefault": "Predefinito (7 giorni)",
+    "idleTimeouts": {
+      "15m": "15 minuti",
+      "1h": "1 ora",
+      "8h": "8 ore (un turno)",
+      "24h": "1 giorno",
+      "168h": "7 giorni",
+      "720h": "30 giorni"
+    }
   },
   "restart": {
     "title": "Riavvio del server interno…",

@@ -47,6 +47,7 @@ type AdvancedConfiguration struct {
 	RequireTOTPForOwners        *bool  `json:"require_totp_for_owners,omitempty"`
 	WebhooksAllowPrivate        *bool  `json:"webhooks_allow_private,omitempty"`
 	WebhookAttemptRetentionDays *int   `json:"webhook_attempt_retention_days,omitempty"`
+	SessionIdleTimeout          string `json:"session_idle_timeout,omitempty"`
 }
 
 const (
@@ -72,6 +73,7 @@ var overrideKeys = map[string]string{
 	config.EnvRequireTOTPForOwners:        "advanced.require_totp_for_owners",
 	config.EnvWebhooksAllowPrivate:        "advanced.webhooks_allow_private",
 	config.EnvWebhookAttemptRetentionDays: "advanced.webhook_attempt_retention_days",
+	config.EnvSessionIdleTimeout:          "advanced.session_idle_timeout",
 }
 
 // MailEnabled reports whether outgoing mail is configured.
@@ -139,6 +141,9 @@ func Overrides(cfg Configuration, keys *crypto.KeyRing) (map[string]string, erro
 	if a.WebhookAttemptRetentionDays != nil {
 		env[config.EnvWebhookAttemptRetentionDays] = strconv.Itoa(*a.WebhookAttemptRetentionDays)
 	}
+	if a.SessionIdleTimeout != "" {
+		env[config.EnvSessionIdleTimeout] = a.SessionIdleTimeout
+	}
 	return env, nil
 }
 
@@ -187,6 +192,11 @@ func ValidateConfiguration(dataDir string, cfg Configuration, keys *crypto.KeyRi
 	}
 	if d := a.WebhookAttemptRetentionDays; d != nil && (*d < 1 || *d > 365) {
 		add("advanced.webhook_attempt_retention_days", "Indica un numero di giorni tra 1 e 365.")
+	}
+	switch a.SessionIdleTimeout {
+	case "", "15m", "1h", "8h", "24h", "168h", "720h":
+	default:
+		add("advanced.session_idle_timeout", "Durata non valida.")
 	}
 	if len(fe) > 0 {
 		return &control.InvalidFieldsError{Fields: fe}

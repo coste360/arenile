@@ -72,12 +72,13 @@ func TestOverrides_Scenarios(t *testing.T) {
 				Mail: MailConfiguration{Username: "x", From: "p@lido.it"},
 				Advanced: AdvancedConfiguration{
 					LogLevel: "debug", RequireTOTPForOwners: ptr(true), WebhooksAllowPrivate: ptr(false),
-					WebhookAttemptRetentionDays: ptr(90),
+					WebhookAttemptRetentionDays: ptr(90), SessionIdleTimeout: "8h",
 				},
 			},
 			map[string]string{
 				config.EnvLogLevel: "debug", config.EnvRequireTOTPForOwners: "true",
 				config.EnvWebhooksAllowPrivate: "false", config.EnvWebhookAttemptRetentionDays: "90",
+				config.EnvSessionIdleTimeout: "8h",
 			},
 		},
 	}
@@ -243,6 +244,7 @@ func TestValidateConfiguration_Fields(t *testing.T) {
 		"mail.from":          func(c *Configuration) { c.Mail.Username = "user" },
 		"advanced.log_level": func(c *Configuration) { c.Advanced.LogLevel = "trace" },
 		"advanced.webhook_attempt_retention_days": func(c *Configuration) { c.Advanced.WebhookAttemptRetentionDays = ptr(0) },
+		"advanced.session_idle_timeout":           func(c *Configuration) { c.Advanced.SessionIdleTimeout = "5m" },
 	}
 	for field, mut := range tests {
 		t.Run(field, func(t *testing.T) {

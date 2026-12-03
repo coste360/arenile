@@ -83,14 +83,15 @@ func TestConfigurationMapping_RoundTrip(t *testing.T) {
 	host, user, from := "smtp.lido.it", "info@lido.it", "Lido <p@lido.it>"
 	pw := ""
 	level := api.DesktopAdvancedConfigurationLogLevelWarn
+	idle := api.N8h
 	u := configurationFromAPI(api.DesktopConfigurationUpdate{
 		Mail: api.DesktopMailConfigurationUpdate{
 			Host: &host, Port: &port, Security: api.DesktopMailSecurityTls, Username: &user, Password: &pw, From: &from,
 		},
-		Advanced: api.DesktopAdvancedConfiguration{LogLevel: &level, WebhookAttemptRetentionDays: &days},
+		Advanced: api.DesktopAdvancedConfiguration{LogLevel: &level, WebhookAttemptRetentionDays: &days, SessionIdleTimeout: &idle},
 	})
 	if u.Mail.Host != host || u.Mail.Port != 465 || u.Mail.Security != control.MailTLS || u.Mail.Password == nil || *u.Mail.Password != "" ||
-		u.Advanced.LogLevel != "warn" || *u.Advanced.WebhookAttemptRetentionDays != 10 {
+		u.Advanced.LogLevel != "warn" || *u.Advanced.WebhookAttemptRetentionDays != 10 || u.Advanced.SessionIdleTimeout != "8h" {
 		t.Fatalf("from API: %+v", u)
 	}
 	out := configurationToAPI(control.Configuration{Mail: control.MailConfiguration{PasswordSet: true}})

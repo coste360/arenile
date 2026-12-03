@@ -38,7 +38,14 @@ Alternative scartate:
   `ARENILE_SMTP_URL` (`smtp://`, `smtps://`, `?tls=none`) e `ARENILE_MAIL_FROM`.
 - *Avanzate*: solo le variabili utili sul PC del lido, con tipo e validazione: `ARENILE_LOG_LEVEL`,
   `ARENILE_REQUIRE_TOTP_FOR_OWNERS`, `ARENILE_WEBHOOKS_ALLOW_PRIVATE`,
-  `ARENILE_WEBHOOK_ATTEMPT_RETENTION_DAYS`.
+  `ARENILE_WEBHOOK_ATTEMPT_RETENTION_DAYS` e `ARENILE_SESSION_IDLE_TIMEOUT`.
+
+**Uscita automatica dopo inattività.** `ARENILE_SESSION_IDLE_TIMEOUT` è una variabile nuova del core, valida anche
+sull'edizione server: la durata di una sessione del pannello senza attività (predefinita `168h`, come prima, da
+`15m` a `720h`; il limite assoluto di 30 giorni resta). Sulla desktop si sceglie tra 15 minuti, 1 ora, 8 ore,
+1 giorno, 7 giorni e 30 giorni. I cookie di sessione e CSRF durano quanto il limite assoluto e non più quanto
+la durata d'inattività: non vengono rinnovati a ogni richiesta, quindi con una durata breve il browser li
+avrebbe cancellati durante il lavoro. È il server che fa scadere la sessione inattiva.
 
 I valori stanno in `<cartella dati>/desktop-config.json`; la password SMTP è cifrata con la chiave segreta
 dell'installazione (`crypto.KeyRing`, la stessa che sta nel portachiavi del sistema) e non torna mai al
