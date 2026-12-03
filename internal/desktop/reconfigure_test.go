@@ -265,3 +265,38 @@ func TestLauncher_NotifyDroppedConfiguration_OpensTheSettings(t *testing.T) {
 		t.Fatalf("notes %q pages %q", ui.notes, ui.pages)
 	}
 }
+
+// A saved configuration rejected at start-up is reported too, not only
+// after a restart from the panel (INV-108).
+func TestLauncher_Start_DroppedConfigurationIsReported(t *testing.T) {
+	if testing.Short() {
+		t.Skip("launcher test")
+	}
+	keyring.MockInit()
+	dataDir := filepath.Join(t.TempDir(), "Arenile")
+	if err := os.MkdirAll(dataDir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dataDir, configurationFile), []byte("{not json"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	opts := Options{
+		Version: "1.0.0", DataDir: dataDir, Log: slog.New(slog.DiscardHandler),
+		Autostart: &fakeAutostart{}, ScheduleTick: make(chan time.Time),
+	}
+	ui, _, errc := startLauncher(t, opts)
+	deadline := time.Now().Add(30 * time.Second)
+	for {
+		ui.mu.Lock()
+		notes := strings.Join(ui.notes, "\n")
+		ui.mu.Unlock()
+		if strings.Contains(notes, T("notify.configuration_ignored")) {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("no notification: %q", notes)
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	stopLauncher(t, ui, errc)
+}

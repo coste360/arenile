@@ -523,7 +523,8 @@ func (l *Launcher) runLocal(ctx context.Context) error {
 	if l.keys, err = crypto.NewKeyRing(key); err != nil {
 		return fmt.Errorf("desktop: secret key: %w", err)
 	}
-	if l.cfg, _, err = l.buildConfig(); err != nil {
+	var configDropped bool
+	if l.cfg, configDropped, err = l.buildConfig(); err != nil {
 		return err
 	}
 	l.base = l.cfg.BaseURL
@@ -555,6 +556,11 @@ func (l *Launcher) runLocal(ctx context.Context) error {
 
 	if err := l.start(ctx); err != nil {
 		return err
+	}
+	if configDropped {
+		// The saved configuration (desktop-config.json) was rejected: the
+		// server runs without it, and the operator must know (INV-108).
+		l.notifyConfigurationIgnored()
 	}
 	settings, _ := l.rt.Settings(ctx)
 	if settings.LANEnabled {
