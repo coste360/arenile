@@ -56,7 +56,7 @@ const configurationSchema = z.object({
     port: optionalInt(1, 65535, 'desktop:validation.mailPort'),
     security: z.enum(['starttls', 'tls', 'none']),
     username: z.string().trim().max(256, 'desktop:validation.tooLong'),
-    password: z.string().max(1024, 'desktop:validation.tooLong'),
+    password: z.string().max(256, 'desktop:validation.tooLong'),
     from: z.string().trim().max(320, 'desktop:validation.tooLong'),
   }),
   advanced: z.object({

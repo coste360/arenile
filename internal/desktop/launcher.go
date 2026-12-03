@@ -523,7 +523,7 @@ func (l *Launcher) runLocal(ctx context.Context) error {
 	if l.keys, err = crypto.NewKeyRing(key); err != nil {
 		return fmt.Errorf("desktop: secret key: %w", err)
 	}
-	if l.cfg, err = l.buildConfig(); err != nil {
+	if l.cfg, _, err = l.buildConfig(); err != nil {
 		return err
 	}
 	l.base = l.cfg.BaseURL
@@ -604,8 +604,10 @@ func (l *Launcher) runLocal(ctx context.Context) error {
 // buildConfig is the core configuration of this start: the fixed profile
 // plus the configuration saved from the panel (ADR 0031). A configuration
 // file that cannot be read or applied is logged and ignored, so a damaged
-// file never keeps the app from starting (the panel can save it again).
-func (l *Launcher) buildConfig() (config.Config, error) {
+// file never keeps the app from starting (the panel can save it again);
+// dropped reports that case, so the caller does not present the saved
+// configuration as applied.
+func (l *Launcher) buildConfig() (cfg config.Config, dropped bool, err error) {
 	var overrides map[string]string
 	saved, err := LoadConfiguration(l.dataDir)
 	if err == nil {
@@ -613,19 +615,20 @@ func (l *Launcher) buildConfig() (config.Config, error) {
 	}
 	if err != nil {
 		l.log.Warn("desktop configuration ignored", slog.String("error", err.Error()))
-		overrides = nil
+		overrides, dropped = nil, true
 	}
-	cfg, err := DesktopConfig(l.dataDir, l.port, l.key, l.o.UpdateURL, overrides)
+	cfg, err = DesktopConfig(l.dataDir, l.port, l.key, l.o.UpdateURL, overrides)
 	if err != nil && overrides != nil {
 		l.log.Warn("desktop configuration rejected by the core, ignored", slog.String("error", redactConfigError(err)))
+		dropped = true
 		cfg, err = DesktopConfig(l.dataDir, l.port, l.key, l.o.UpdateURL, nil)
 	}
 	if err != nil {
-		return config.Config{}, err
+		return config.Config{}, dropped, err
 	}
 	// The update_check setting decides; the environment can only turn it off.
 	cfg.UpdateCheck = !l.o.UpdateCheckEnvOff
-	return cfg, nil
+	return cfg, dropped, nil
 }
 
 // redactConfigError keeps only the names of the rejected variables: a
@@ -651,11 +654,20 @@ func (l *Launcher) openRecovery(token string) error {
 	return l.ui.OpenURL(l.base + PageRecover + "#token=" + token)
 }
 
-// requestRecovery is "Reimposta password…" of the tray menu.
+// requestRecovery is "Reimposta password…" of the tray menu: a local
+// action of who sits at the PC, so the rate limit of the HTTP request does
+// not apply.
 func (l *Launcher) requestRecovery() {
-	if err := l.rt.RequestPasswordRecovery(context.Background()); err != nil {
+	if err := l.rt.OpenPasswordRecovery(); err != nil {
 		l.log.Warn("desktop password recovery not opened", slog.String("error", err.Error()))
 	}
+}
+
+// notifyConfigurationIgnored tells that the server runs without the saved
+// configuration (unreadable, or rejected by the core) and opens the
+// desktop settings, where it can be saved again.
+func (l *Launcher) notifyConfigurationIgnored() {
+	l.notifyPage(T("notify.configuration_ignored"), PageDesktop)
 }
 
 // server is one running app instance.
@@ -822,7 +834,7 @@ func (l *Launcher) restart(ctx context.Context, req Restart) error {
 	if name != "" {
 		restoreErr = l.rt.RestoreNamed(context.WithoutCancel(ctx), name)
 	}
-	cfg, err := l.buildConfig()
+	cfg, dropped, err := l.buildConfig()
 	if err != nil {
 		return err
 	}
@@ -835,7 +847,12 @@ func (l *Launcher) restart(ctx context.Context, req Restart) error {
 			l.log.Warn("desktop LAN mode not restarted", slog.String("error", err.Error()))
 		}
 	}
+	if dropped {
+		l.notifyConfigurationIgnored()
+	}
 	switch {
+	case name == "" && dropped:
+		// Already notified: never report a dropped configuration as applied.
 	case name == "":
 		l.ui.Notify("Arenile", T("notify.configuration_applied"))
 	case restoreErr != nil:

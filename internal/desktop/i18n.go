@@ -157,6 +157,7 @@ var messages = map[string][2]string{
 	"notify.restore_fail":          {"Ripristino non riuscito: i dati attuali non sono stati modificati.", "Restore failed: the current data was not changed."},
 	"notify.restore_ok":            {"Ripristino completato: ricarica la pagina del pannello.", "Restore completed: reload the panel page."},
 	"notify.configuration_applied": {"Configurazione applicata: il server interno è ripartito.", "Configuration applied: the internal server restarted."},
+	"notify.configuration_ignored": {"Configurazione non applicata: controlla le impostazioni dell'app desktop.", "Configuration not applied: check the desktop app settings."},
 	"notify.backup_fail":           {"Backup non riuscito: controlla la cartella dei backup.", "Backup failed: check the backup folder."},
 	"notify.backup_ok":             {"Backup completato: %s", "Backup completed: %s"},
 	"notify.setting_fail":          {"Impostazione non modificata: %s", "Setting not changed: %s"},

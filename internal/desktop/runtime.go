@@ -436,7 +436,20 @@ func (r *Runtime) RequestPasswordRecovery(context.Context) error {
 	}
 	r.lastRecovery = now
 	r.recoveryMu.Unlock()
-	tok, err := r.recovery.Issue()
+	return r.OpenPasswordRecovery()
+}
+
+// OpenPasswordRecovery opens the recovery page on this PC without the rate
+// limit of RequestPasswordRecovery: it is the tray action, made by who
+// sits at the PC. While a token is valid the page is opened again with
+// that same token (a repeated request, from the tray, the panel or a
+// foreign page, never invalidates a recovery in progress); a new one is
+// issued only when none is valid (expired or consumed).
+func (r *Runtime) OpenPasswordRecovery() error {
+	if r.d.OpenRecovery == nil {
+		return errors.New("desktop: password recovery is not available")
+	}
+	tok, err := r.recovery.CurrentOrIssue()
 	if err != nil {
 		return err
 	}

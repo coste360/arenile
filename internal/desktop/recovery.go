@@ -21,10 +21,11 @@ const RecoveryTokenTTL = 15 * time.Minute
 const PageRecover = "/admin/recover"
 
 // RecoveryToken holds the one-time password recovery token (ADR 0031): at
-// most one is valid at a time (Issue replaces the previous one), it
-// expires after RecoveryTokenTTL on the injected clock, checks are
-// constant-time and Consume burns it only when the step it protects
-// succeeded.
+// most one is valid at a time, it expires after RecoveryTokenTTL on the
+// injected clock, checks are constant-time and Consume burns it only when
+// the step it protects succeeded. Repeated requests reuse the valid token
+// (CurrentOrIssue), so a request can never invalidate a recovery in
+// progress; Issue replaces it.
 type RecoveryToken struct {
 	clock clock.Clock
 
@@ -44,15 +45,46 @@ func NewRecoveryToken(c clock.Clock) *RecoveryToken {
 // Issue generates a random 256-bit token valid for RecoveryTokenTTL; the
 // previous token stops working.
 func (t *RecoveryToken) Issue() (string, error) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return t.issueLocked()
+}
+
+func (t *RecoveryToken) issueLocked() (string, error) {
 	b := make([]byte, 32)
 	if _, err := rand.Read(b); err != nil {
 		return "", fmt.Errorf("desktop: recovery token: %w", err)
 	}
 	v := base64.RawURLEncoding.EncodeToString(b)
-	t.mu.Lock()
-	defer t.mu.Unlock()
 	t.value, t.expiresAt = v, t.clock.Now().Add(RecoveryTokenTTL)
 	return v, nil
+}
+
+// Current returns the token while it is valid (issued, not consumed, not
+// expired); it does not extend its validity.
+func (t *RecoveryToken) Current() (string, bool) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return t.currentLocked()
+}
+
+func (t *RecoveryToken) currentLocked() (string, bool) {
+	if t.value == "" || !t.clock.Now().Before(t.expiresAt) {
+		return "", false
+	}
+	return t.value, true
+}
+
+// CurrentOrIssue returns the valid token unchanged (same value, same
+// expiry) or, when none is valid, a new one: concurrent requests get the
+// same token.
+func (t *RecoveryToken) CurrentOrIssue() (string, error) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	if v, ok := t.currentLocked(); ok {
+		return v, nil
+	}
+	return t.issueLocked()
 }
 
 // Check reports control.ErrRecoveryTokenInvalid unless token is the

@@ -268,3 +268,49 @@ func TestValidateConfiguration_Fields(t *testing.T) {
 		t.Fatalf("parse error mapping: %v", err)
 	}
 }
+
+// An IPv6 literal typed with or without brackets is stored without them
+// and becomes a URL the core accepts ("[::1]:587", never "[[::1]]:587").
+func TestConfiguration_IPv6HostRoundTripsThroughTheCore(t *testing.T) {
+	kr := testKeyRing(t)
+	for _, host := range []string{"[::1]", "::1", " [::1] ", "[2001:db8::25]"} {
+		t.Run(host, func(t *testing.T) {
+			next, err := ApplyConfigurationUpdate(Configuration{}, control.ConfigurationUpdate{Mail: control.MailConfigurationUpdate{
+				Host: host, Security: control.MailSTARTTLS, Username: "info@lido.it",
+			}}, kr)
+			if err != nil {
+				t.Fatal(err)
+			}
+			want := strings.Trim(strings.TrimSpace(host), "[]")
+			if next.Mail.Host != want {
+				t.Fatalf("stored host %q, want %q", next.Mail.Host, want)
+			}
+			dir := t.TempDir()
+			if err := ValidateConfiguration(dir, next, kr); err != nil {
+				t.Fatalf("validate: %v", err)
+			}
+			env, err := Overrides(next, kr)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got, wantURL := env[config.EnvSMTPURL], "smtp://info%40lido.it@["+want+"]:587"; got != wantURL {
+				t.Fatalf("smtp url %q, want %q", got, wantURL)
+			}
+			cfg, err := DesktopConfig(dir, 4321, bytes.Repeat([]byte{7}, 32), "", env)
+			if err != nil {
+				t.Fatalf("core rejected the configuration: %v", err)
+			}
+			u, err := url.Parse(cfg.SMTPURL)
+			if err != nil || u.Hostname() != want || u.Port() != "587" {
+				t.Fatalf("parsed %q: host %q port %q (%v)", cfg.SMTPURL, u.Hostname(), u.Port(), err)
+			}
+		})
+	}
+	// A bracketed name that is not an IP address stays invalid.
+	bad, _ := ApplyConfigurationUpdate(Configuration{}, control.ConfigurationUpdate{Mail: control.MailConfigurationUpdate{
+		Host: "[smtp.lido.it]", Security: control.MailSTARTTLS, Username: "info@lido.it",
+	}}, kr)
+	if err := ValidateConfiguration(t.TempDir(), bad, kr); !errors.Is(err, control.ErrInvalidSettings) {
+		t.Fatalf("bracketed name accepted: %v", err)
+	}
+}

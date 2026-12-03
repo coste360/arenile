@@ -54,13 +54,18 @@
 //   - autostart*.go, open.go, icon.go, logfile.go, paths.go,
 //     settings.go, firstrun.go, lan.go: see each type.
 //
-// # Invariants (docs/invariants.md INV-57, INV-59, INV-60)
+// # Invariants (docs/invariants.md INV-57, INV-59, INV-60, INV-107, INV-108)
 //
 //   - The internal server listens on 127.0.0.1 only; the LAN listener is a
 //     separate TLS listener opened only when the operator enables it.
 //   - /api/desktop/v1 is reachable only from loopback (middleware
 //     LoopbackOnly checks the TCP peer, not X-Forwarded-For, and the Host
-//     header against DNS rebinding); first-run needs the one-time token.
+//     header against DNS rebinding); first-run needs the one-time setup
+//     token, password recovery the one-time recovery token, which only
+//     the launcher shows (URL fragment of the page it opens on this PC)
+//     and repeated requests reuse while valid (ADR 0031).
+//   - The configuration saved from the panel never overrides the fixed
+//     profile keys (DesktopConfig).
 //   - No network call to Coste360 or anywhere else except the daily update
 //     check (ADR 0025: on by default, off with the update_check setting;
 //     version, edition and OS/arch in the User-Agent only). Telemetry

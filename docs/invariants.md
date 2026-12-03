@@ -1087,3 +1087,30 @@ Verificata da: `TestModify_KeepsSegments` (`internal/domain/booking`, tag `integ
 note, extra e date su un soggiorno spezzato e dopo uno spostamento programmato, con l'altra postazione occupata).
 Stato: implemented.
 
+## Configurazione e recupero della password sull'edizione desktop (spec 16, 29 — ADR 0031)
+
+**INV-107 — Recupero della password dell'app desktop: solo dal PC della cassa, un token alla volta.**
+Le operazioni `/api/desktop/v1/password-recovery*` rispondono solo a un peer TCP di loopback con `Host` di loopback
+(niente X-Forwarded-For, niente DNS rebinding) e sul server non esistono (404). Il token è monouso, a 256 bit, vale
+15 minuti e ne esiste uno solo valido alla volta: una richiesta ripetuta (dal pannello, dal menu dell'app o da una
+pagina estranea) riapre la pagina con lo stesso token e la stessa scadenza, quindi non invalida mai un recupero in
+corso; un token nuovo nasce solo quando nessuno è valido (scaduto o consumato). Il token non compare mai in una
+risposta né nei log: esiste solo nel frammento dell'URL che il launcher apre su quel PC. I dati sono validati prima
+di consumare il token, che si brucia solo se il cambio della password riesce (password nuova, secondo fattore
+disattivato, sessioni chiuse e voce di audit nella stessa transazione); con richieste concorrenti una sola riesce.
+Verificata da: `TestRecoveryToken_Lifecycle`, `TestRecoveryToken_RepeatedRequestsReuseIt`,
+`TestConcurrency_RecoveryTokenConsumedOnce`, `TestRuntime_RequestPasswordRecovery_RateLimitAndOpen`,
+`TestRuntime_RequestPasswordRecovery_KeepsTheTokenInProgress`, `TestPasswordRecovery_ThroughTheRouter`,
+`TestPasswordRecovery_ServerEditionHidden`, `TestLauncher_ConfigurationRestartAndRecoveryMenu` (`internal/desktop`),
+`TestCompleteDesktopPasswordRecovery_ValidatesBeforeConsuming`, `TestValidateRecovery_Scenarios`
+(`internal/http/desktop`), `TestService_RecoverPassword_Scenario` (`internal/domain/auth`, tag `integration`, SQLite e
+PostgreSQL). Stato: implemented.
+
+**INV-108 — La configurazione dell'app desktop non cambia mai il profilo fisso.**
+Le voci salvate dal pannello (`desktop-config.json`) sono una lista chiusa (posta in uscita e quattro opzioni
+avanzate): `DesktopConfig` le aggiunge alla mappa fissa e le chiavi del profilo (indirizzo di ascolto, URL, cartella
+dati, chiave segreta, edizione, telemetria, migrazioni, `ARENILE_DEV`) vincono sempre; una voce fuori lista è
+ignorata. Una configurazione illeggibile o rifiutata dal core non ferma l'avvio: il server parte con il solo profilo
+fisso e il launcher lo segnala, senza mai dichiararla applicata.
+Verificata da: `TestDesktopConfig_OverridesCannotChangeTheProfile`, `TestLauncher_BuildConfig_ReportsDroppedConfiguration`,
+`TestLauncher_Restart_DroppedConfigurationIsNotReportedAsApplied` (`internal/desktop`). Stato: implemented.

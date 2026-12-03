@@ -98,7 +98,7 @@ func Overrides(cfg Configuration, keys *crypto.KeyRing) (map[string]string, erro
 	env := map[string]string{}
 	if cfg.MailEnabled() {
 		m := cfg.Mail
-		u := url.URL{Scheme: "smtp", Host: net.JoinHostPort(strings.TrimSpace(m.Host), strconv.Itoa(m.SMTPPort()))}
+		u := url.URL{Scheme: "smtp", Host: net.JoinHostPort(normalizeHost(m.Host), strconv.Itoa(m.SMTPPort()))}
 		switch m.Security {
 		case control.MailTLS:
 			u.Scheme = "smtps"
@@ -219,14 +219,25 @@ func parseErrorFields(err error) error {
 	return &control.InvalidFieldsError{Fields: fe}
 }
 
-// validHost accepts a DNS name or an IP address (no scheme, port, path or
-// credentials: the URL is composed by Overrides).
+// normalizeHost trims h and removes the brackets of an IPv6 literal
+// ("[::1]" is stored as "::1"): Overrides adds them back with
+// net.JoinHostPort.
+func normalizeHost(h string) string {
+	h = strings.TrimSpace(h)
+	if len(h) > 2 && h[0] == '[' && h[len(h)-1] == ']' && net.ParseIP(h[1:len(h)-1]) != nil {
+		return h[1 : len(h)-1]
+	}
+	return h
+}
+
+// validHost accepts a DNS name or an IP address without brackets (no
+// scheme, port, path or credentials: the URL is composed by Overrides).
 func validHost(h string) bool {
 	h = strings.TrimSpace(h)
 	if h == "" || len(h) > 253 {
 		return false
 	}
-	if net.ParseIP(strings.Trim(h, "[]")) != nil {
+	if net.ParseIP(h) != nil {
 		return true
 	}
 	for _, label := range strings.Split(h, ".") {
@@ -298,7 +309,7 @@ func ConfigurationView(cfg Configuration) control.Configuration {
 func ApplyConfigurationUpdate(current Configuration, u control.ConfigurationUpdate, keys *crypto.KeyRing) (Configuration, error) {
 	next := Configuration{
 		Mail: MailConfiguration{
-			Host: strings.TrimSpace(u.Mail.Host), Port: u.Mail.Port, Security: u.Mail.Security,
+			Host: normalizeHost(u.Mail.Host), Port: u.Mail.Port, Security: u.Mail.Security,
 			Username: strings.TrimSpace(u.Mail.Username), PasswordEncrypted: current.Mail.PasswordEncrypted,
 			From: strings.TrimSpace(u.Mail.From),
 		},

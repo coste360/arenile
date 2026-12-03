@@ -216,9 +216,10 @@ type Control interface {
 	// server with it.
 	UpdateConfiguration(ctx context.Context, u ConfigurationUpdate) (Configuration, error)
 
-	// RequestPasswordRecovery issues a new one-time recovery token (the
-	// previous one stops working) and has the launcher open the recovery
-	// page with it on this PC; the token is never returned to the caller.
+	// RequestPasswordRecovery has the launcher open the recovery page on
+	// this PC with the one-time recovery token: the one still valid, if
+	// any (a repeated request never invalidates a recovery in progress),
+	// otherwise a new one. The token is never returned to the caller.
 	// ErrRecoveryRateLimited within RecoveryRequestInterval of the last one.
 	RequestPasswordRecovery(ctx context.Context) error
 	// CheckRecoveryToken checks the recovery token in constant time without

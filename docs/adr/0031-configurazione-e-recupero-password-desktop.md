@@ -56,9 +56,14 @@ avvenga davanti a quel PC:
    loopback; dalla rete locale la pagina spiega di usare il PC dove è installato Arenile) e *Reimposta
    password…* nel menu dell'app chiamano `POST /api/desktop/v1/password-recovery/request`.
 2. Il launcher genera un token monouso (256 bit, 15 minuti, uno solo valido alla volta) e apre
-   `/admin/recover#token=...` nella finestra dell'app o nel browser predefinito. Il token non torna mai a chi
-   ha fatto la richiesta: una pagina web estranea che chiamasse l'indirizzo locale farebbe solo apparire la
-   pagina sullo schermo (richieste limitate a una ogni 5 secondi).
+   `/admin/recover#token=...` nella finestra dell'app o nel browser predefinito. Finché un token è valido una
+   nuova richiesta riapre la pagina con lo stesso token e la stessa scadenza; uno nuovo nasce solo quando
+   nessuno è valido (scaduto o consumato). Il token non torna mai a chi ha fatto la richiesta: una pagina web
+   estranea che chiamasse l'indirizzo locale farebbe solo apparire la pagina sullo schermo, senza invalidare
+   un recupero in corso (richieste HTTP limitate a una ogni 5 secondi; la voce del menu dell'app, azione di
+   chi è davanti al PC, non ha questo limite). Lo stesso vale se un titolare, con *webhook verso la rete
+   locale* attivo (`ARENILE_WEBHOOKS_ALLOW_PRIVATE`), puntasse un webhook su questo indirizzo: l'effetto
+   sarebbe lo stesso, innocuo.
 3. La pagina elenca gli utenti attivi (`.../accounts`), il gestore sceglie l'utente e la nuova password
    (`POST /api/desktop/v1/password-recovery`). In una transazione: nuova password, secondo fattore disattivato
    per quell'utente, sessioni chiuse, voce `user.password_recovered` nel registro delle attività. Il token si
