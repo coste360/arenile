@@ -6,6 +6,8 @@ Il formato segue [Keep a Changelog](https://keepachangelog.com/it-IT/1.1.0/) e i
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-03
+
 ### Aggiunto
 - **Edizione desktop: posta in uscita e configurazione dal pannello (ADR 0031).** La desktop non legge le variabili
   d'ambiente del sistema, quindi finora le email (conferme, promemoria, avvisi) non partivano. In *Impostazioni
@@ -73,6 +75,14 @@ Il formato segue [Keep a Changelog](https://keepachangelog.com/it-IT/1.1.0/) e i
 ### Sicurezza
 - Aggiornata la dipendenza indiretta `golang.org/x/net` alla v0.62.0 per correggere CVE-2026-78661 (negazione del
   servizio tramite HTML costruito ad arte in `golang.org/x/net/html`).
+
+### Note di aggiornamento
+- Nessuna migrazione: si aggiorna sostituendo il binario, l'immagine o l'app desktop.
+- **Sessioni del pannello:** con il valore predefinito di `ARENILE_SESSION_IDLE_TIMEOUT` (`168h`) chi usa il
+  pannello almeno una volta ogni 7 giorni resta collegato fino a 30 giorni (prima veniva disconnesso 7 giorni dopo
+  l'accesso). Per un PC condiviso imposta un valore più breve, per esempio `8h`.
+- **App desktop:** per inviare le email imposta la *Posta in uscita* in *Impostazioni dell'app desktop →
+  Configurazione*; le variabili d'ambiente del sistema continuano a non essere lette.
 
 ## [1.1.5] - 2026-11-03
 
@@ -1162,7 +1172,8 @@ della concessione d'uso (ADR 0023), il kit della mappa v3 "Moderno" (ADR 0024) e
 - Il recupero di una `Idempotency-Key` scaduta non può più cancellare la chiave appena rivendicata da una richiesta concorrente.
 - Il segreto di firma degli endpoint webhook è cifrato con l'id dell'endpoint come dato associato (AAD).
 
-[Unreleased]: https://github.com/coste360/arenile/compare/v1.1.5...main
+[Unreleased]: https://github.com/coste360/arenile/compare/v1.2.0...main
+[1.2.0]: https://github.com/coste360/arenile/compare/v1.1.5...v1.2.0
 [1.1.5]: https://github.com/coste360/arenile/compare/v1.1.4...v1.1.5
 [1.1.4]: https://github.com/coste360/arenile/compare/v1.1.3...v1.1.4
 [1.1.3]: https://github.com/coste360/arenile/compare/v1.1.2...v1.1.3

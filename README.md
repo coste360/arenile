@@ -16,7 +16,7 @@ Mappa ombrelloni interattiva, prenotazione ombrelloni online senza commissioni, 
 [![Docker](https://img.shields.io/badge/Docker-ghcr.io%2Fcoste360%2Farenile-2496ED?logo=docker&logoColor=white)](https://github.com/coste360/arenile/pkgs/container/arenile)
 [![SQLite | PostgreSQL](https://img.shields.io/badge/DB-SQLite%20%7C%20PostgreSQL-003B57?logo=sqlite&logoColor=white)](https://docs.arenile.app/installazione/database/)
 [![CI](https://github.com/coste360/arenile/actions/workflows/ci.yml/badge.svg)](https://github.com/coste360/arenile/actions)
-[![Versione 1.1.5](https://img.shields.io/badge/versione-1.1.5-brightgreen.svg)](docs/release-notes/1.1.md)
+[![Versione 1.2.0](https://img.shields.io/badge/versione-1.2.0-brightgreen.svg)](docs/release-notes/1.2.md)
 
 **[Documentazione](https://docs.arenile.app)** · [arenile.app](https://arenile.app) · [Scarica](#scarica) · [Licenza](#licenza-e-marchio)
 
