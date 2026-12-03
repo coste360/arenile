@@ -18,6 +18,11 @@ info:
       operazioni della coda offline (check-in, rilasci, blocchi, note, incassi; spec 21.2, 29.2);
     - le richieste del pannello autenticate via cookie che modificano dati
       devono inviare l'header `X-CSRF-Token` uguale al cookie `arenile_csrf`;
+    - le richieste che il pannello fa da solo, senza un'azione dell'utente (aggiornamenti
+      periodici di notifiche e stati), inviano l'header `X-Arenile-Background: 1`: sono
+      autenticate come le altre ma non contano come attività per l'uscita automatica
+      (`ARENILE_SESSION_IDLE_TIMEOUT`); vale lo stesso per il flusso di eventi in tempo reale,
+      che si chiude quando la sessione scade;
     - date di calendario `YYYY-MM-DD`, istanti RFC 3339 UTC.
   license:
     name: Business Source License 1.1
@@ -14031,6 +14036,19 @@ components:
         dati: deve coincidere con il valore del cookie `arenile_csrf`.
       schema:
         type: string
+    BackgroundRequest:
+      name: X-Arenile-Background
+      in: header
+      required: false
+      description: |
+        Accettato su ogni operazione di `/api/admin/v1` e `/api/desktop/v1`
+        autenticata via cookie. Se presente (valore `1`), la richiesta non
+        conta come attività dell'utente: la sessione non viene prolungata e
+        scade dopo `ARENILE_SESSION_IDLE_TIMEOUT` dall'ultima richiesta senza
+        questo header. Lo invia il pannello per gli aggiornamenti periodici.
+      schema:
+        type: string
+        enum: ["1"]
     EstablishmentID:
       name: establishmentId
       in: path

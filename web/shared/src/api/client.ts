@@ -17,6 +17,16 @@ export type ApiClient = Client<paths>;
 export const CSRF_COOKIE = 'arenile_csrf';
 export const CSRF_HEADER = 'X-CSRF-Token';
 
+/**
+ * Marks a request the panel makes by itself, without a user action (polling
+ * queries, warm-ups): the server authenticates it but does not count it as
+ * activity for the automatic sign-out (openapi BackgroundRequest, ADR 0031).
+ * Pass it as the per-call `headers` of every fetch of a polled query; never
+ * on a request the user started.
+ */
+export const BACKGROUND_HEADER = 'X-Arenile-Background';
+export const backgroundHeaders = { [BACKGROUND_HEADER]: '1' } as const;
+
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
 /** Reads a cookie value from a `document.cookie`-style string. */
@@ -138,6 +148,56 @@ export interface ApiClientOptions {
   getCsrfToken?: () => string | undefined;
   /** Extra headers for every request (e.g. a booking session token). */
   headers?: () => Record<string, string | undefined>;
+  /**
+   * Time of the last user input (pointer, keyboard, wheel, touch), in ms.
+   * When set, a request sent more than USER_ACTIVITY_WINDOW_MS after it is
+   * marked as background (admin panel: refetches triggered by live events or
+   * timers while nobody uses the panel must not keep the session alive).
+   */
+  lastUserActivity?: () => number;
+  /** Clock for lastUserActivity (tests). */
+  now?: () => number;
+}
+
+/** A request counts as user activity within this time from the last input. */
+export const USER_ACTIVITY_WINDOW_MS = 60_000;
+
+/**
+ * Middleware marking as background (BACKGROUND_HEADER) every request sent
+ * while the user has not touched the panel for USER_ACTIVITY_WINDOW_MS.
+ */
+export function idleBackgroundMiddleware(
+  lastUserActivity: () => number,
+  now: () => number = Date.now,
+): Middleware {
+  return {
+    onRequest({ request }) {
+      if (now() - lastUserActivity() <= USER_ACTIVITY_WINDOW_MS) return undefined;
+      request.headers.set(BACKGROUND_HEADER, '1');
+      return request;
+    },
+  };
+}
+
+const USER_INPUT_EVENTS = ['pointerdown', 'keydown', 'wheel', 'touchstart'] as const;
+
+/**
+ * Tracks the last user input on the page (capture phase, passive). The page
+ * load counts as input, so the first requests of a page are activity.
+ * Returns the reader for createApiClient's lastUserActivity.
+ */
+export function trackUserActivity(
+  target: Pick<Document, 'addEventListener'> = document,
+  now: () => number = Date.now,
+): () => number {
+  let last = now();
+  const mark = () => {
+    last = now();
+  };
+  for (const type of USER_INPUT_EVENTS) {
+    target.addEventListener(type, mark, { capture: true, passive: true });
+  }
+  return () => last;
 }
 
 /** Middleware adding the double-submit CSRF header on unsafe methods. */
@@ -166,6 +226,9 @@ export function createApiClient(options: ApiClientOptions = {}): ApiClient {
     (() =>
       typeof document === 'undefined' ? undefined : readCookie(CSRF_COOKIE, document.cookie));
   client.use(csrfMiddleware(getCsrf));
+  if (options.lastUserActivity) {
+    client.use(idleBackgroundMiddleware(options.lastUserActivity, options.now));
+  }
   if (options.headers) {
     const extra = options.headers;
     client.use({

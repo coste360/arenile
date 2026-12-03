@@ -1,4 +1,5 @@
 import {
+  backgroundHeaders,
   call,
   shouldRetry,
   useApiClient,
@@ -209,6 +210,8 @@ export function useMessages(establishmentId: string, status?: MessageStatus) {
       call(() =>
         client.GET('/api/admin/v1/establishments/{establishmentId}/messages', {
           params: { ...path(establishmentId), query: { status, limit: 50 } },
+          // Polled every 15 s: not an activity of the user.
+          headers: backgroundHeaders,
         }),
       ),
     retry: shouldRetry,

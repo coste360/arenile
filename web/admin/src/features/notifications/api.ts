@@ -1,4 +1,5 @@
 import {
+  backgroundHeaders,
   call,
   establishmentKeys,
   shouldRetry,
@@ -29,6 +30,8 @@ export function useNotifications(establishmentId: string | undefined) {
       call(() =>
         client.GET(`${BASE}/notifications`, {
           params: { path: { establishmentId: establishmentId as string }, query: { limit: 20 } },
+          // Polled by the bell: not an activity of the user.
+          headers: backgroundHeaders,
         }),
       ),
     enabled: !!establishmentId,

@@ -3,6 +3,7 @@
 package admin
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -190,8 +191,11 @@ func (h *Handlers) Logout(w http.ResponseWriter, r *http.Request, _ api.LogoutPa
 		problem.Error(w, r, h.Log, err)
 		return
 	}
+	secure := middleware.CookieSecure(r, h.SecureCookies)
 	http.SetCookie(w, &http.Cookie{ //nolint:gosec // G124: Secure set from config (HTTPS base URL)
-		Name: middleware.SessionCookie, Value: "", Path: "/", HttpOnly: true, Secure: middleware.CookieSecure(r, h.SecureCookies), SameSite: http.SameSiteLaxMode, MaxAge: -1})
+		Name: middleware.SessionCookie, Value: "", Path: "/", HttpOnly: true, Secure: secure, SameSite: http.SameSiteLaxMode, MaxAge: -1})
+	// The CSRF token belongs to the session: it goes away with it.
+	middleware.SetCSRFCookie(w, "", secure, -time.Second)
 	w.WriteHeader(http.StatusNoContent)
 }
 
@@ -283,7 +287,18 @@ func (h *Handlers) StreamEvents(w http.ResponseWriter, r *http.Request, params a
 		problem.Error(w, r, h.Log, err)
 		return
 	}
-	if err := h.Stream.Serve(w, r, e.ID); err != nil {
+	// A cookie session is checked again at every heartbeat, without counting
+	// as activity: the stream ends when the session expires or is revoked.
+	var valid sse.Validator
+	if info := reqctx.From(r.Context()); info.AuthMethod == reqctx.AuthCookie {
+		token := info.SessionToken
+		valid = func(ctx context.Context) bool {
+			_, err := h.Auth.AuthenticateSessionNoTouch(ctx, token)
+			// Only a definite answer ends the stream, not a transient failure.
+			return !errors.Is(err, auth.ErrUnauthenticated)
+		}
+	}
+	if err := h.Stream.Serve(w, r, e.ID, valid); err != nil {
 		h.Log.WarnContext(r.Context(), "sse stream", slog.String("error", err.Error()))
 	}
 }

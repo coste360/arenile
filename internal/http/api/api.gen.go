@@ -1022,13 +1022,13 @@ func (e DeviceKind) Valid() bool {
 
 // Defines values for DevicePairingQRPayloadV.
 const (
-	N1 DevicePairingQRPayloadV = 1
+	DevicePairingQRPayloadVN1 DevicePairingQRPayloadV = 1
 )
 
 // Valid indicates whether the value is a known member of the DevicePairingQRPayloadV enum.
 func (e DevicePairingQRPayloadV) Valid() bool {
 	switch e {
-	case N1:
+	case DevicePairingQRPayloadVN1:
 		return true
 	default:
 		return false
@@ -4245,6 +4245,21 @@ func (e WebhookEventType) Valid() bool {
 	case WebhookEventTypeWaitlistOffered:
 		return true
 	case WebhookEventTypeWebhookTest:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for BackgroundRequest.
+const (
+	BackgroundRequestN1 BackgroundRequest = "1"
+)
+
+// Valid indicates whether the value is a known member of the BackgroundRequest enum.
+func (e BackgroundRequest) Valid() bool {
+	switch e {
+	case BackgroundRequestN1:
 		return true
 	default:
 		return false
@@ -12754,6 +12769,9 @@ type AgreementID = string
 
 // ApiKeyID defines model for ApiKeyID.
 type ApiKeyID = string
+
+// BackgroundRequest defines model for BackgroundRequest.
+type BackgroundRequest string
 
 // BackupName defines model for BackupName.
 type BackupName = string

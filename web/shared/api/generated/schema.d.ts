@@ -11722,6 +11722,14 @@ export interface components {
          *     dati: deve coincidere con il valore del cookie `arenile_csrf`.
          */
         CSRFToken: string;
+        /**
+         * @description Accettato su ogni operazione di `/api/admin/v1` e `/api/desktop/v1`
+         *     autenticata via cookie. Se presente (valore `1`), la richiesta non
+         *     conta come attività dell'utente: la sessione non viene prolungata e
+         *     scade dopo `ARENILE_SESSION_IDLE_TIMEOUT` dall'ultima richiesta senza
+         *     questo header. Lo invia il pannello per gli aggiornamenti periodici.
+         */
+        BackgroundRequest: "1";
         EstablishmentID: string;
         /** @description Token della sessione di checkout restituito da createPublicBooking (salvato dal client in sessionStorage, spec 12.2). Mai in un cookie o nella URL. */
         CheckoutToken: string;

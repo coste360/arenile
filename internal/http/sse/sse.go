@@ -1,6 +1,7 @@
 package sse
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"log/slog"
@@ -29,6 +30,11 @@ const (
 	reasonWriteError = "write_error"
 )
 
+// Validator reports whether the credentials that opened a stream are still
+// valid. It is asked at every heartbeat and must not count as activity of
+// the user (a stream never extends a session).
+type Validator func(ctx context.Context) bool
+
 // Server streams events of one establishment.
 type Server struct {
 	Bus       ext.EventBus
@@ -47,9 +53,12 @@ type Server struct {
 func (s *Server) Disconnected() int64 { return s.disconnected.Load() }
 
 // Serve streams the events of establishmentID until the client disconnects,
-// falls behind, or ctx is cancelled. Authorization must be checked by the
-// caller (see the admin StreamEvents handler).
-func (s *Server) Serve(w http.ResponseWriter, r *http.Request, establishmentID string) error {
+// falls behind, ctx is cancelled, or valid (when not nil) answers false at
+// a heartbeat: the stream authenticates only when it connects, so an
+// expired or revoked session would otherwise keep receiving events.
+// Authorization must be checked by the caller (see the admin StreamEvents
+// handler).
+func (s *Server) Serve(w http.ResponseWriter, r *http.Request, establishmentID string, valid Validator) error {
 	rc := http.NewResponseController(w)
 	// Streams are long-lived: lift the server write deadline; each write
 	// gets its own deadline below.
@@ -92,6 +101,9 @@ func (s *Server) Serve(w http.ResponseWriter, r *http.Request, establishmentID s
 		case <-ctx.Done():
 			return nil
 		case <-ticker.C:
+			if valid != nil && !valid(ctx) {
+				return nil
+			}
 			if err := st.write(": ping\n\n"); err != nil {
 				return nil
 			}

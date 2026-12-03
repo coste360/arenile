@@ -9,6 +9,7 @@ import (
 // SessionsAndKeys is the part of auth.Service used by BearerAuthenticator.
 type SessionsAndKeys interface {
 	AuthenticateSession(ctx context.Context, token string) (*auth.Principal, error)
+	AuthenticateSessionNoTouch(ctx context.Context, token string) (*auth.Principal, error)
 	AuthenticateAPIKey(ctx context.Context, key string) (*auth.Principal, error)
 }
 
@@ -31,6 +32,11 @@ func (b BearerAuthenticator) AuthenticateSession(ctx context.Context, token stri
 	return b.Auth.AuthenticateSession(ctx, token)
 }
 
+// AuthenticateSessionNoTouch delegates to auth.Service.
+func (b BearerAuthenticator) AuthenticateSessionNoTouch(ctx context.Context, token string) (*auth.Principal, error) {
+	return b.Auth.AuthenticateSessionNoTouch(ctx, token)
+}
+
 // AuthenticateAPIKey dispatches a bearer credential on its scheme.
 func (b BearerAuthenticator) AuthenticateAPIKey(ctx context.Context, key string) (*auth.Principal, error) {
 	if IsToken(key) {
@@ -48,6 +54,11 @@ type DeviceOnly struct{ Devices TokenAuthenticator }
 
 // AuthenticateSession always fails: cookies are not accepted on /api/device.
 func (DeviceOnly) AuthenticateSession(context.Context, string) (*auth.Principal, error) {
+	return nil, auth.ErrUnauthenticated
+}
+
+// AuthenticateSessionNoTouch always fails, like AuthenticateSession.
+func (DeviceOnly) AuthenticateSessionNoTouch(context.Context, string) (*auth.Principal, error) {
 	return nil, auth.ErrUnauthenticated
 }
 

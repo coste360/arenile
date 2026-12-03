@@ -1,4 +1,5 @@
 import {
+  backgroundHeaders,
   call,
   establishmentKeys,
   shouldRetry,
@@ -40,6 +41,9 @@ export function useDevices(establishmentId: string, opts: DevicesQueryOptions) {
               path: { establishmentId },
               query: { limit: 200, cursor, include_revoked: opts.includeRevoked },
             },
+            // Polled while a pairing code is on screen: only those fetches
+            // are not an activity of the user.
+            headers: opts.refetchInterval ? backgroundHeaders : undefined,
           }),
         );
         items.push(...page.items);

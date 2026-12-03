@@ -14,10 +14,17 @@ Il formato segue [Keep a Changelog](https://keepachangelog.com/it-IT/1.1.0/) e i
   webhook verso la rete locale, conservazione dei tentativi dei webhook). La password è cifrata con la chiave
   dell'installazione; salvare riavvia il server interno. L'edizione server non cambia.
 - **Uscita automatica dopo inattività (`ARENILE_SESSION_IDLE_TIMEOUT`).** Nuova variabile, predefinita `168h` (7
-  giorni, come prima), da `15m` a `720h`: dopo quel tempo senza attività il pannello chiede di nuovo la password.
-  Sulla desktop è nella sezione *Avanzate* (15 minuti, 1 ora, 8 ore, 1 giorno, 7 giorni, 30 giorni). I cookie di
-  sessione e CSRF ora durano quanto il limite assoluto della sessione (30 giorni): è il server a chiudere le
-  sessioni inattive.
+  giorni), da `15m` a `720h`: dopo quel tempo senza attività il pannello chiede di nuovo la password. Vale anche
+  per le sessioni già aperte quando si abbassa il valore. Sulla desktop è nella sezione *Avanzate* (15 minuti,
+  1 ora, 8 ore, 1 giorno, 7 giorni, 30 giorni). I cookie di sessione e CSRF ora durano quanto il limite assoluto
+  della sessione (30 giorni): è il server a chiudere le sessioni inattive. **Cambia il comportamento
+  predefinito:** chi usa il pannello almeno una volta ogni 7 giorni ora resta collegato fino a 30 giorni (prima
+  7, perché il cookie scadeva 7 giorni dopo l'accesso). Conta come attività solo ciò che fa l'utente: gli
+  aggiornamenti che il pannello fa da solo (notifiche, stati, dati per l'uso offline; header
+  `X-Arenile-Background`), le richieste inviate quando nessuno tocca il pannello da più di un minuto e il flusso
+  di eventi in tempo reale non prolungano la sessione, quindi un pannello
+  lasciato aperto esce comunque; alla scadenza il flusso di eventi si chiude. L'uscita cancella anche il cookie
+  CSRF.
 - **Edizione desktop: password dimenticata (ADR 0031).** *Password dimenticata?* nella pagina di accesso e
   *Reimposta password…* nel menu dell'app aprono, solo sul PC dell'installazione, una pagina con un collegamento
   monouso per scegliere l'utente e la nuova password; il secondo fattore di quell'utente viene disattivato e le sue
