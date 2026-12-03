@@ -68,7 +68,10 @@
   "validation": {
     "backupDir": "Geben Sie den Sicherungsordner an.",
     "retention": "Geben Sie eine Zahl von 1 bis 365 ein.",
-    "port": "Geben Sie einen Port von 1024 bis 65535 ein."
+    "port": "Geben Sie einen Port von 1024 bis 65535 ein.",
+    "mailPort": "Geben Sie einen Port von 1 bis 65535 ein oder lassen Sie das Feld leer.",
+    "retentionDays": "Geben Sie eine Zahl von 1 bis 365 ein oder lassen Sie das Feld leer.",
+    "tooLong": "Text zu lang."
   },
   "online": {
     "publicPage": {
@@ -91,5 +94,75 @@
       "step4": "Starten Sie Arenile auf dem Server und aktivieren Sie dort die öffentliche Seite und die Online-Zahlungen.",
       "noSync": "Desktop-App und Online-Instanz synchronisieren sich nicht: nach dem Wechsel nur noch mit der Online-Instanz arbeiten (diese App kann im Remote-Modus verbunden werden)."
     }
+  },
+  "configuration": {
+    "title": "Konfiguration",
+    "save": "Speichern und neu starten",
+    "saveFailed": "Konfiguration nicht gespeichert",
+    "restartNote": "Beim Speichern startet der interne Arenile-Server für einige Sekunden neu: Die Geräte im lokalen Netzwerk verbinden sich von selbst wieder."
+  },
+  "mail": {
+    "title": "Ausgehende E-Mails",
+    "description": "Der Mailserver, über den Arenile E-Mails an Kunden (Bestätigungen, Erinnerungen) und Hinweise an das Personal sendet. Ohne Mailserver werden diese E-Mails nicht versendet. Die Angaben finden Sie in den Einstellungen Ihres E-Mail-Anbieters.",
+    "host": "SMTP-Server",
+    "hostHint": "Leer lassen, um keine E-Mails zu senden.",
+    "hostPlaceholder": "smtp.beispiel.de",
+    "security": "Sicherheit",
+    "securities": {
+      "starttls": "STARTTLS (empfohlen)",
+      "tls": "TLS",
+      "none": "Keine Verschlüsselung"
+    },
+    "port": "Port",
+    "portHint": "Leer = {{port}}, der Standardport für die gewählte Sicherheit.",
+    "noneWarningTitle": "Unverschlüsselte Verbindung",
+    "noneWarning": "Passwort und E-Mails werden im Klartext übertragen. Verwenden Sie dies nur für einen Mailserver im Netzwerk des Strandbads, der keine Verschlüsselung anbietet.",
+    "username": "Benutzername",
+    "password": "Passwort",
+    "passwordSaved": "Gespeichert",
+    "passwordKeepHint": "Leer lassen, um das gespeicherte Passwort zu behalten.",
+    "passwordRemove": "Passwort entfernen",
+    "passwordWillBeRemoved": "Das gespeicherte Passwort wird beim Speichern entfernt.",
+    "passwordKeep": "Behalten",
+    "from": "Absender",
+    "fromHint": "Name und Adresse, die Kunden sehen. Leer = der Benutzername, falls es eine E-Mail-Adresse ist.",
+    "fromPlaceholder": "Lido Aurora <buchungen@lidoaurora.de>",
+    "test": {
+      "to": "Empfänger des Tests",
+      "send": "Test-E-Mail senden",
+      "hint": "Der Test verwendet die gespeicherte Konfiguration: Wenn Sie Felder geändert haben, speichern Sie zuerst. Leer = Ihre E-Mail-Adresse.",
+      "sentTo": "Test-E-Mail an {{to}} gesendet. Prüfen Sie den Posteingang (auch den Spam-Ordner).",
+      "sent": "Test-E-Mail gesendet. Prüfen Sie den Posteingang (auch den Spam-Ordner).",
+      "notConfiguredTitle": "Ausgehende E-Mails nicht konfiguriert",
+      "notConfigured": "Geben Sie den SMTP-Server ein, speichern Sie und versuchen Sie es nach dem Neustart erneut.",
+      "failedTitle": "Versand fehlgeschlagen",
+      "failedUnknown": "Der Mailserver hat die E-Mail nicht angenommen."
+    }
+  },
+  "advanced": {
+    "title": "Erweitert",
+    "description": "Optionen für die Verwaltung der Installation. Die Standardwerte passen in der Regel.",
+    "logLevel": "Detailgrad der Protokolle",
+    "logLevelHint": "Wie viel Arenile in die Protokolldateien schreibt. Erhöhen Sie ihn nur auf Wunsch des Supports.",
+    "logLevelDefault": "Standard (normal)",
+    "logLevels": {
+      "debug": "Ausführlich (debug)",
+      "info": "Normal (info)",
+      "warn": "Nur Warnungen (warn)",
+      "error": "Nur Fehler (error)"
+    },
+    "requireTotp": "Bestätigungscode für Inhaber verpflichtend",
+    "requireTotpHint": "Inhaber müssen die Anmeldung mit Bestätigungscode (2FA) aktivieren. Standard: aus.",
+    "webhooksPrivate": "Webhooks ins lokale Netzwerk",
+    "webhooksPrivateHint": "Erlaubt ausgehenden Webhooks, Adressen im Netzwerk des Strandbads zu erreichen. Standard: aus.",
+    "retentionDays": "Aufbewahrung der Webhook-Versuche in Tagen",
+    "retentionDaysHint": "Von 1 bis 365. Leer = {{days}} Tage."
+  },
+  "restart": {
+    "title": "Interner Server wird neu gestartet…",
+    "description": "Arenile übernimmt die neue Konfiguration: Die Seite lädt sich in einigen Sekunden von selbst neu.",
+    "timeoutTitle": "Der interne Server antwortet nicht",
+    "timeout": "Arenile war nach einer Minute nicht wieder erreichbar. Laden Sie die Seite neu; reicht das nicht, beenden Sie Arenile über das Menü und öffnen Sie es erneut.",
+    "reload": "Seite neu laden"
   }
 }

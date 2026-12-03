@@ -280,6 +280,12 @@ const firstRunRoute = createRoute({
   path: 'first-run',
   component: lazyRouteComponent(() => import('./features/first-run'), 'FirstRunPage'),
 });
+/** /admin/recover#token=...: desktop password recovery opened by the launcher (ADR 0031). */
+const recoverRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: 'recover',
+  component: lazyRouteComponent(() => import('./features/password-recovery'), 'RecoveryPage'),
+});
 
 // ---- M3 operations ---------------------------------------------------------
 // Establishment-scoped pages of spec 15.1 "Operatività", lazy-loaded from the
@@ -468,6 +474,7 @@ const printersRoute = createRoute({
 const routeTree = rootRoute.addChildren([
   loginRoute,
   firstRunRoute,
+  recoverRoute,
   appRoute.addChildren([
     indexRoute,
     settingsRoute,

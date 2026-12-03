@@ -1,12 +1,12 @@
 {
   "title": "Willkommen bei Arenile",
-  "description": "Legen Sie den Inhaber-Benutzer an: Danach führen wir Sie durch die Einrichtung des Betriebs.",
+  "description": "Legen Sie den Inhaber-Benutzer an, mit dem Sie sich auf diesem Computer bei Arenile anmelden: Danach führen wir Sie durch die Einrichtung des Betriebs.",
   "fields": {
     "organization": "Unternehmen oder Betrieb",
     "organizationHint": "Der Name auf Ihren Belegen, zum Beispiel „Lido Azzurro srl“.",
     "name": "Vor- und Nachname",
     "email": "E-Mail",
-    "emailHint": "Damit melden Sie sich an. Arenile Desktop versendet keine E-Mails und verbindet sich nicht mit dem Internet.",
+    "emailHint": "Die E-Mail-Adresse dient nur zur Anmeldung bei Arenile auf diesem Computer: Sie bleibt hier und wird weder an Coste360 noch an Dritte gesendet. Es kann auch eine Adresse sein, die Sie nicht für E-Mails nutzen.",
     "password": "Passwort",
     "passwordHint": "Mindestens 10 Zeichen. Bewahren Sie es gut auf: Sie benötigen es auch auf den anderen Geräten des Betriebs.",
     "passwordConfirm": "Passwort wiederholen"

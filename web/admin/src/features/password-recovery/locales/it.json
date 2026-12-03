@@ -1,0 +1,39 @@
+{
+  "title": "Reimposta la password",
+  "description": "Scegli il tuo utente e una nuova password. Poi entri subito in Arenile.",
+  "owner": "Titolare",
+  "fields": {
+    "user": "Utente",
+    "password": "Nuova password",
+    "passwordHint": "Almeno 10 caratteri. Vale anche per gli altri dispositivi del lido. Se avevi attivato il codice di verifica (2FA), viene disattivato: potrai riattivarlo dal tuo profilo.",
+    "passwordConfirm": "Ripeti la nuova password"
+  },
+  "submit": "Salva la password ed entra",
+  "submitting": "Salvataggio in corso…",
+  "backToLogin": "Torna all'accesso",
+  "validation": {
+    "userRequired": "Scegli l'utente di cui reimpostare la password.",
+    "passwordTooShort": "La password deve avere almeno 10 caratteri.",
+    "passwordMismatch": "Le due password non coincidono.",
+    "tooLong": "Testo troppo lungo."
+  },
+  "errors": {
+    "noTokenTitle": "Collegamento incompleto",
+    "noToken": "Questa pagina si apre da «Password dimenticata?» nella pagina di accesso oppure dal menu di Arenile, alla voce «Reimposta password…»: il collegamento contiene un codice di sicurezza.",
+    "tokenInvalidTitle": "Il collegamento non è più valido",
+    "tokenInvalid": "Il collegamento vale 15 minuti e una sola volta: è scaduto oppure è già stato usato. Chiedine uno nuovo con «Password dimenticata?» nella pagina di accesso oppure dal menu di Arenile, alla voce «Reimposta password…».",
+    "noAccounts": "Non ci sono utenti attivi da reimpostare.",
+    "network": "Arenile non risponde: controlla che l'app sia aperta e riprova.",
+    "generic": "Non è stato possibile salvare la password. Riprova."
+  },
+  "forgot": {
+    "action": "Password dimenticata?",
+    "openedTitle": "Pagina di ripristino aperta",
+    "opened": "Si è aperta la pagina per reimpostare la password. Se non la vedi, controlla le finestre aperte su questo computer.",
+    "tooSoon": "Hai appena chiesto di reimpostare la password: attendi qualche secondo e riprova.",
+    "network": "Arenile non risponde: controlla che l'app sia aperta e riprova.",
+    "failed": "Non è stato possibile aprire la pagina di ripristino. Riprova, oppure usa il menu di Arenile, alla voce «Reimposta password…».",
+    "lanTitle": "Si reimposta dal computer del lido",
+    "lan": "Per sicurezza la password si può reimpostare solo dal computer dove è installato Arenile: lì apri il menu di Arenile e scegli «Reimposta password…»."
+  }
+}

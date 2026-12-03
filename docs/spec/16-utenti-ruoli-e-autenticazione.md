@@ -20,7 +20,7 @@ I permessi sono definiti come costanti nel codice e verificati nel servizio di d
 
 - Login email e password con Argon2id; sessione con cookie `HttpOnly`, `Secure`, `SameSite=Lax`; rotazione del token al login.
 - TOTP opzionale, obbligatorio per `owner` se attivato a livello di installazione.
-- Reset password via email con token monouso a 30 minuti.
+- Reset password via email con token monouso a 30 minuti (edizione server, da implementare). Sull'edizione desktop il recupero avviene dal PC dell'installazione con un collegamento monouso aperto dal launcher, senza email (sezione 29.1, ADR 0031).
 - Limitazione dei tentativi per IP e per account.
 - Interfaccia `ext.AuthProvider` per aggiungere SSO tramite estensioni (es. OIDC).
 - Chiavi API per integrazioni server-to-server, con scope e prefisso visibile (`ar_live_xxxx`).

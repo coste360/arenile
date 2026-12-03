@@ -35,10 +35,14 @@ func TestValidateFirstRun_Scenarios(t *testing.T) {
 func TestHandlers_ServerEditionNotFound(t *testing.T) {
 	var h *Handlers
 	for name, call := range map[string]func(w http.ResponseWriter, r *http.Request){
-		"status":   (&Handlers{}).GetFirstRunStatus,
-		"create":   h.CompleteFirstRun,
-		"settings": h.GetDesktopSettings,
-		"backups":  h.ListDesktopBackups,
+		"status":            (&Handlers{}).GetFirstRunStatus,
+		"create":            h.CompleteFirstRun,
+		"settings":          h.GetDesktopSettings,
+		"backups":           h.ListDesktopBackups,
+		"recovery request":  h.RequestDesktopPasswordRecovery,
+		"recovery accounts": h.ListDesktopRecoveryAccounts,
+		"recovery complete": h.CompleteDesktopPasswordRecovery,
+		"configuration":     h.GetDesktopConfiguration,
 	} {
 		w := httptest.NewRecorder()
 		call(w, httptest.NewRequest(http.MethodGet, "/api/desktop/v1/x", nil))

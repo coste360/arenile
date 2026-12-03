@@ -7,6 +7,18 @@ Il formato segue [Keep a Changelog](https://keepachangelog.com/it-IT/1.1.0/) e i
 ## [Unreleased]
 
 ### Aggiunto
+- **Edizione desktop: posta in uscita e configurazione dal pannello (ADR 0031).** La desktop non legge le variabili
+  d'ambiente del sistema, quindi finora le email (conferme, promemoria, avvisi) non partivano. In *Impostazioni
+  dell'app desktop → Configurazione* si impostano server SMTP, porta, sicurezza, utente, password e mittente, con
+  *Invia email di prova*, e alcune opzioni avanzate (livello dei log, secondo fattore obbligatorio per i titolari,
+  webhook verso la rete locale, conservazione dei tentativi dei webhook). La password è cifrata con la chiave
+  dell'installazione; salvare riavvia il server interno. L'edizione server non cambia.
+- **Edizione desktop: password dimenticata (ADR 0031).** *Password dimenticata?* nella pagina di accesso e
+  *Reimposta password…* nel menu dell'app aprono, solo sul PC dell'installazione, una pagina con un collegamento
+  monouso per scegliere l'utente e la nuova password; il secondo fattore di quell'utente viene disattivato e le sue
+  sessioni chiuse.
+- **Primo avvio della desktop.** La pagina spiega che l'email serve solo per accedere su quel PC, resta in locale e
+  non viene inviata a Coste360 né ad altri.
 - **Statistiche di visita sulla documentazione.** docs.arenile.app conta le visite con Matomo sul server di Coste360
   (analytics.coste360.it), senza cookie e rispettando «Do Not Track», solo sul sito pubblicato; il piè di pagina
   rimanda all'informativa di arenile.app. Il programma Arenile non cambia.

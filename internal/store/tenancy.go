@@ -6,6 +6,7 @@ import (
 	"encoding/base64"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -260,4 +261,48 @@ func ListUserMemberships(ctx context.Context, db bun.IDB, userID string) ([]Memb
 		return nil, fmt.Errorf("store: list memberships: %w", err)
 	}
 	return ms, nil
+}
+
+// UserAccount is an active user with whether it owns an organization
+// (desktop password recovery, ADR 0031).
+type UserAccount struct {
+	ID    string
+	Email string
+	Name  string
+	Owner bool
+}
+
+// ListActiveUserAccounts returns the active users, owners first, then by
+// name (case-insensitive) and id. The installation-wide list is meant for
+// the desktop password recovery only, which is not scoped to an
+// establishment: the operator proved to be at the PC that holds the data.
+func ListActiveUserAccounts(ctx context.Context, db bun.IDB) ([]UserAccount, error) {
+	var users []User
+	if err := db.NewSelect().Model(&users).Column("id", "email", "name").
+		Where("active = ?", true).OrderExpr("id ASC").Scan(ctx); err != nil && !isNoRows(err) {
+		return nil, fmt.Errorf("store: list active users: %w", err)
+	}
+	var owners []string
+	if err := db.NewSelect().Model((*Membership)(nil)).ColumnExpr("DISTINCT user_id").
+		Where("role = ?", "owner").Scan(ctx, &owners); err != nil && !isNoRows(err) {
+		return nil, fmt.Errorf("store: list owners: %w", err)
+	}
+	isOwner := make(map[string]bool, len(owners))
+	for _, id := range owners {
+		isOwner[id] = true
+	}
+	out := make([]UserAccount, len(users))
+	for i, u := range users {
+		out[i] = UserAccount{ID: u.ID, Email: u.Email, Name: u.Name, Owner: isOwner[u.ID]}
+	}
+	slices.SortStableFunc(out, func(a, b UserAccount) int {
+		if a.Owner != b.Owner {
+			if a.Owner {
+				return -1
+			}
+			return 1
+		}
+		return strings.Compare(strings.ToLower(a.Name), strings.ToLower(b.Name))
+	})
+	return out, nil
 }

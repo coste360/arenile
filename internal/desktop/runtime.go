@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/coste360/arenile/internal/clock"
+	"github.com/coste360/arenile/internal/crypto"
 	"github.com/coste360/arenile/internal/desktop/control"
 	"github.com/coste360/arenile/internal/domain/meta"
 	"github.com/coste360/arenile/internal/store"
@@ -53,6 +54,21 @@ type RuntimeDeps struct {
 	OnSettingsChanged func(control.Settings)
 	// OnSetupCompleted is called once the first owner exists.
 	OnSetupCompleted func()
+	// Keys is the installation key ring (the secret key in the OS keyring):
+	// it encrypts the SMTP password of desktop-config.json. nil: a password
+	// cannot be saved.
+	Keys *crypto.KeyRing
+	// OpenRecovery shows the password recovery page with token on this PC
+	// (the launcher opens BaseURL + PageRecover + "#token=" + token in the
+	// app window or the browser). nil: recovery is unavailable.
+	OpenRecovery func(token string) error
+}
+
+// Restart is a request to restart the internal server, delivered by
+// Runtime.Restarts: Backup names the backup to restore first; empty means
+// only applying the saved configuration (desktop-config.json).
+type Restart struct {
+	Backup string
 }
 
 // Runtime is the state of a running desktop edition. It implements
@@ -67,10 +83,18 @@ type Runtime struct {
 	lanURL      string
 	lanFP       string
 	lanRenewsAt time.Time
-	restarts    chan string
+	restarts    chan Restart
+
+	// recovery is the one-time password recovery token; recoveryMu guards
+	// lastRecovery (rate limit of RequestPasswordRecovery).
+	recovery     *RecoveryToken
+	recoveryMu   sync.Mutex
+	lastRecovery time.Time
 
 	// settingsMu serialises UpdateSettings (side effects + file write).
 	settingsMu sync.Mutex
+	// configMu serialises UpdateConfiguration (file write + restart request).
+	configMu sync.Mutex
 	// backupMu guards backups and restores (TryLock: ErrBackupInProgress).
 	backupMu sync.Mutex
 }
@@ -88,7 +112,7 @@ func NewRuntime(d RuntimeDeps) *Runtime {
 	if d.Backuper == nil {
 		d.Backuper = &Backuper{DBPath: filepath.Join(d.DataDir, "arenile.db"), Clock: d.Clock, Log: d.Log}
 	}
-	return &Runtime{d: d, mode: meta.DesktopLocal, restarts: make(chan string, 1)}
+	return &Runtime{d: d, mode: meta.DesktopLocal, restarts: make(chan Restart, 1), recovery: NewRecoveryToken(d.Clock)}
 }
 
 // Runtime implements meta.RuntimeProvider.
@@ -130,9 +154,11 @@ func (r *Runtime) SetSetupToken(t *SetupToken) {
 // LANAvailable reports whether this build can switch the LAN mode.
 func (r *Runtime) LANAvailable() bool { return r.d.LAN != nil }
 
-// Restarts delivers the backup names the operator asked to restore; the
-// launcher stops the app, calls Backuper.Restore and starts it again.
-func (r *Runtime) Restarts() <-chan string { return r.restarts }
+// Restarts delivers the restarts of the internal server: a restore (the
+// launcher stops the app, calls RestoreNamed and starts it again) or a new
+// configuration (stop, start with the saved configuration). Both rebuild
+// the core configuration from desktop-config.json.
+func (r *Runtime) Restarts() <-chan Restart { return r.restarts }
 
 // ConsumeSetupToken implements control.Control. OnSetupCompleted (the
 // launcher drops the first-run URL) runs only after complete succeeded.
@@ -300,7 +326,7 @@ func (r *Runtime) ScheduleRestore(ctx context.Context, name string) (control.Bac
 		return control.Backup{}, err
 	}
 	select {
-	case r.restarts <- b.Name:
+	case r.restarts <- Restart{Backup: b.Name}:
 		r.d.Log.Info("desktop restore scheduled", slog.String("name", b.Name))
 		return b, nil
 	default:
@@ -353,4 +379,78 @@ func checkWritableDir(dir string) error {
 	name := f.Name()
 	_ = f.Close()
 	return os.Remove(name)
+}
+
+// Configuration implements control.Control.
+func (r *Runtime) Configuration(context.Context) (control.Configuration, error) {
+	cfg, err := LoadConfiguration(r.d.DataDir)
+	if err != nil {
+		return control.Configuration{}, err
+	}
+	return ConfigurationView(cfg), nil
+}
+
+// UpdateConfiguration implements control.Control: it validates the new
+// configuration as the core would, saves it and asks the launcher for a
+// restart (a pending restart, restore included, picks the new file up).
+func (r *Runtime) UpdateConfiguration(_ context.Context, u control.ConfigurationUpdate) (control.Configuration, error) {
+	r.configMu.Lock()
+	defer r.configMu.Unlock()
+	current, err := LoadConfiguration(r.d.DataDir)
+	if err != nil {
+		// A corrupted file is replaced, but the saved password is lost.
+		r.d.Log.Warn("desktop configuration unreadable, replacing it", slog.String("error", err.Error()))
+		current = Configuration{}
+	}
+	next, err := ApplyConfigurationUpdate(current, u, r.d.Keys)
+	if err != nil {
+		return control.Configuration{}, err
+	}
+	if err := ValidateConfiguration(r.d.DataDir, next, r.d.Keys); err != nil {
+		return control.Configuration{}, err
+	}
+	if err := SaveConfiguration(r.d.DataDir, next); err != nil {
+		return control.Configuration{}, err
+	}
+	// Never the host credentials nor the URL: only what changed in kind.
+	r.d.Log.Info("desktop configuration updated",
+		slog.Bool("mail_enabled", next.MailEnabled()), slog.String("mail_security", string(next.Mail.Security)),
+		slog.Bool("mail_password_set", next.Mail.PasswordEncrypted != ""), slog.String("log_level", next.Advanced.LogLevel))
+	select {
+	case r.restarts <- Restart{}:
+	default: // a restart is already pending: it reads the new file
+	}
+	return ConfigurationView(next), nil
+}
+
+// RequestPasswordRecovery implements control.Control.
+func (r *Runtime) RequestPasswordRecovery(context.Context) error {
+	if r.d.OpenRecovery == nil {
+		return errors.New("desktop: password recovery is not available")
+	}
+	r.recoveryMu.Lock()
+	now := r.d.Clock.Now()
+	if !r.lastRecovery.IsZero() && now.Sub(r.lastRecovery) < control.RecoveryRequestInterval {
+		r.recoveryMu.Unlock()
+		return control.ErrRecoveryRateLimited
+	}
+	r.lastRecovery = now
+	r.recoveryMu.Unlock()
+	tok, err := r.recovery.Issue()
+	if err != nil {
+		return err
+	}
+	r.d.Log.Info("desktop password recovery page opened")
+	if err := r.d.OpenRecovery(tok); err != nil {
+		return fmt.Errorf("desktop: open the recovery page: %w", err)
+	}
+	return nil
+}
+
+// CheckRecoveryToken implements control.Control.
+func (r *Runtime) CheckRecoveryToken(token string) error { return r.recovery.Check(token) }
+
+// ConsumeRecoveryToken implements control.Control.
+func (r *Runtime) ConsumeRecoveryToken(token string, complete func() error) error {
+	return r.recovery.Consume(token, complete)
 }

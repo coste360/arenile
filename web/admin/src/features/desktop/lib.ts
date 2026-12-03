@@ -14,3 +14,8 @@ export function formatBytes(bytes: number, locale: string): string {
     maximumFractionDigits: i === 0 ? 0 : 1,
   }).format(value);
 }
+
+/** Reloads the panel (after the internal server restarted); a seam for tests. */
+export function reloadPage(): void {
+  window.location.reload();
+}

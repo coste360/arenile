@@ -1,0 +1,39 @@
+{
+  "title": "Réinitialiser le mot de passe",
+  "description": "Choisissez votre utilisateur et un nouveau mot de passe. Vous entrez ensuite directement dans Arenile.",
+  "owner": "Titulaire",
+  "fields": {
+    "user": "Utilisateur",
+    "password": "Nouveau mot de passe",
+    "passwordHint": "Au moins 10 caractères. Il vaut aussi pour les autres appareils de la plage. Si vous aviez activé le code de vérification (2FA), il est désactivé : vous pourrez le réactiver depuis votre profil.",
+    "passwordConfirm": "Répétez le nouveau mot de passe"
+  },
+  "submit": "Enregistrer le mot de passe et entrer",
+  "submitting": "Enregistrement…",
+  "backToLogin": "Retour à la connexion",
+  "validation": {
+    "userRequired": "Choisissez l'utilisateur dont le mot de passe doit être réinitialisé.",
+    "passwordTooShort": "Le mot de passe doit comporter au moins 10 caractères.",
+    "passwordMismatch": "Les deux mots de passe ne correspondent pas.",
+    "tooLong": "Texte trop long."
+  },
+  "errors": {
+    "noTokenTitle": "Lien incomplet",
+    "noToken": "Cette page s'ouvre depuis « Mot de passe oublié ? » sur la page de connexion ou depuis le menu d'Arenile, élément « Réinitialiser le mot de passe… » : le lien contient un code de sécurité.",
+    "tokenInvalidTitle": "Le lien n'est plus valable",
+    "tokenInvalid": "Le lien est valable 15 minutes et une seule fois : il a expiré ou a déjà été utilisé. Demandez-en un nouveau avec « Mot de passe oublié ? » sur la page de connexion ou depuis le menu d'Arenile, élément « Réinitialiser le mot de passe… ».",
+    "noAccounts": "Il n'y a aucun utilisateur actif à réinitialiser.",
+    "network": "Arenile ne répond pas : vérifiez que l'application est ouverte et réessayez.",
+    "generic": "Le mot de passe n'a pas pu être enregistré. Réessayez."
+  },
+  "forgot": {
+    "action": "Mot de passe oublié ?",
+    "openedTitle": "Page de récupération ouverte",
+    "opened": "La page pour réinitialiser le mot de passe s'est ouverte. Si vous ne la voyez pas, vérifiez les fenêtres ouvertes sur cet ordinateur.",
+    "tooSoon": "Vous venez de demander la réinitialisation : attendez quelques secondes et réessayez.",
+    "network": "Arenile ne répond pas : vérifiez que l'application est ouverte et réessayez.",
+    "failed": "La page de récupération n'a pas pu être ouverte. Réessayez, ou utilisez le menu d'Arenile, élément « Réinitialiser le mot de passe… ».",
+    "lanTitle": "À réinitialiser depuis l'ordinateur de la plage",
+    "lan": "Par sécurité, le mot de passe ne peut être réinitialisé que depuis l'ordinateur où Arenile est installé : ouvrez-y le menu d'Arenile et choisissez « Réinitialiser le mot de passe… »."
+  }
+}

@@ -3478,6 +3478,110 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/desktop/v1/password-recovery/request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Apre la pagina di reimpostazione della password nella finestra dell'app (password dimenticata)
+         * @description ADR 0031. Solo edizione desktop e solo da loopback (`404 not_found` sull'edizione server, `403 loopback_required` da un'altra macchina, quindi mai dalla rete locale). Non autenticato e senza corpo: il launcher genera un token monouso (valido 15 minuti, uno solo alla volta) e apre `/admin/recover#token=...` nella finestra dell'app (o nel browser predefinito), così il token non passa mai dalla pagina che ha fatto la richiesta. Una pagina web estranea che chiamasse questo indirizzo otterrebbe solo l'apertura della pagina sullo schermo del PC. Limitata a una richiesta ogni 5 secondi (`429 rate_limited`). La stessa azione è nel menu dell'app (*Reimposta password…*).
+         */
+        post: operations["requestDesktopPasswordRecovery"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/desktop/v1/password-recovery/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Utenti attivi di questa installazione, per scegliere quale reimpostare
+         * @description ADR 0031. Solo edizione desktop, da loopback, con il token monouso nel corpo (mai nella query string). Non consuma il token. `403 recovery_token_invalid` se il token manca, è sbagliato, scaduto o già usato.
+         */
+        post: operations["listDesktopRecoveryAccounts"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/desktop/v1/password-recovery": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reimposta la password di un utente ed esegue l'accesso
+         * @description ADR 0031. Solo edizione desktop, da loopback, con il token monouso. In una transazione: nuova password (Argon2id), autenticazione a due fattori disattivata per quell'utente (il telefono può essere perso insieme alla password; si riattiva dal profilo), tutte le sessioni dell'utente chiuse, voce `user.password_recovered` nel registro delle attività. Il token si consuma solo se l'operazione riesce (una password troppo corta non brucia il collegamento). Poi esegue l'accesso come `login` (cookie di sessione e CSRF). Se `ARENILE_REQUIRE_TOTP_FOR_OWNERS` è attivo, un titolare dovrà configurare di nuovo il secondo fattore come al primo accesso.
+         */
+        post: operations["completeDesktopPasswordRecovery"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/desktop/v1/configuration": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Configurazione del server interno (posta in uscita e opzioni avanzate)
+         * @description ADR 0031. Solo edizione desktop, da loopback, utente owner. È l'equivalente delle variabili d'ambiente dell'edizione server, limitato alle voci che hanno senso sul PC del lido. La password SMTP non viene mai restituita (`mail.password_set`). Un campo assente vuol dire valore predefinito.
+         */
+        get: operations["getDesktopConfiguration"];
+        /**
+         * Salva la configurazione e riavvia il server interno
+         * @description ADR 0031. Solo edizione desktop, da loopback, utente owner. Valida i valori come farebbe l'edizione server con le variabili d'ambiente (`400 validation_failed` con i campi), li salva in `<cartella dati>/desktop-config.json` (password SMTP cifrata con la chiave segreta dell'installazione) e riavvia il server interno, come un ripristino: il pannello attende qualche secondo e si ricarica. `mail.password` assente mantiene la password salvata, stringa vuota la cancella. `mail.host` vuoto o assente disattiva l'invio delle email.
+         */
+        put: operations["updateDesktopConfiguration"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/desktop/v1/configuration/mail-test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Invia un'email di prova con la configurazione in uso
+         * @description ADR 0031. Solo edizione desktop, da loopback, utente owner. Usa la configurazione del server in esecuzione (quella salvata, dopo il riavvio). Destinatario: `to` oppure l'email dell'utente. `409 mail_not_configured` se la posta in uscita non è configurata; `422 mail_test_failed` se il server SMTP rifiuta o non risponde, con il motivo in `detail` (mai la password).
+         */
+        post: operations["sendDesktopTestEmail"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/v1/establishments/{establishmentId}/seasons/{seasonId}/rollover": {
         parameters: {
             query?: never;
@@ -5101,7 +5205,7 @@ export interface components {
          *     valore, mai sul testo di `title` o `detail`.
          * @enum {string}
          */
-        ProblemType: "bad_request" | "validation_failed" | "unauthorized" | "invalid_credentials" | "totp_required" | "invalid_totp" | "totp_enrolment_required" | "totp_already_enabled" | "forbidden" | "csrf_failed" | "not_found" | "conflict" | "method_not_allowed" | "unsupported_media_type" | "rate_limited" | "idempotency_key_reused" | "idempotency_in_progress" | "internal_error" | "spot_unavailable" | "no_price" | "policy_violation" | "hold_expired" | "version_conflict" | "precondition_required" | "spot_has_future_allocations" | "not_implemented" | "pool_exhausted" | "quota_exceeded" | "invalid_transition" | "cash_session_closed" | "cash_session_already_open" | "booking_outside_period" | "checkout_not_found" | "payment_provider_unavailable" | "webhook_signature_invalid" | "pairing_code_invalid" | "lan_mode_required" | "loopback_required" | "setup_token_invalid" | "setup_completed" | "renewal_expired" | "waitlist_offer_expired" | "waitlist_disabled" | "credit_insufficient" | "season_rollover_conflict" | "test_mode_preview_required" | "import_invalid" | "import_already_applied" | "refund_in_progress" | "zone_full" | "assignment_conflict" | "ticket_number_conflict" | "ticket_voided" | "ticket_already_entered" | "price_changed" | "ticket_owned" | "printing_unavailable" | "printer_address_not_allowed" | "print_route_missing" | "payment_provider_test_mode" | "email_template_invalid" | "agreement_quota_exceeded" | "agreement_not_applicable" | "swap_conflict" | "move_undo_expired" | "move_undo_conflict" | "partner_in_use" | "customer_category_in_use" | "concurrent_update" | "approval_required";
+        ProblemType: "bad_request" | "validation_failed" | "unauthorized" | "invalid_credentials" | "totp_required" | "invalid_totp" | "totp_enrolment_required" | "totp_already_enabled" | "forbidden" | "csrf_failed" | "not_found" | "conflict" | "method_not_allowed" | "unsupported_media_type" | "rate_limited" | "idempotency_key_reused" | "idempotency_in_progress" | "internal_error" | "spot_unavailable" | "no_price" | "policy_violation" | "hold_expired" | "version_conflict" | "precondition_required" | "spot_has_future_allocations" | "not_implemented" | "pool_exhausted" | "quota_exceeded" | "invalid_transition" | "cash_session_closed" | "cash_session_already_open" | "booking_outside_period" | "checkout_not_found" | "payment_provider_unavailable" | "webhook_signature_invalid" | "pairing_code_invalid" | "lan_mode_required" | "loopback_required" | "setup_token_invalid" | "setup_completed" | "recovery_token_invalid" | "mail_not_configured" | "mail_test_failed" | "renewal_expired" | "waitlist_offer_expired" | "waitlist_disabled" | "credit_insufficient" | "season_rollover_conflict" | "test_mode_preview_required" | "import_invalid" | "import_already_applied" | "refund_in_progress" | "zone_full" | "assignment_conflict" | "ticket_number_conflict" | "ticket_voided" | "ticket_already_entered" | "price_changed" | "ticket_owned" | "printing_unavailable" | "printer_address_not_allowed" | "print_route_missing" | "payment_provider_test_mode" | "email_template_invalid" | "agreement_quota_exceeded" | "agreement_not_applicable" | "swap_conflict" | "move_undo_expired" | "move_undo_conflict" | "partner_in_use" | "customer_category_in_use" | "concurrent_update" | "approval_required";
         /** @description Errore RFC 9457 (`application/problem+json`). */
         Problem: {
             type: components["schemas"]["ProblemType"];
@@ -9718,6 +9822,80 @@ export interface components {
             lan_port?: number;
             /** @description Alla chiusura della finestra l'app resta attiva nella barra di sistema invece di chiudersi (Windows; default falso). Su macOS la finestra si nasconde sempre e l'app resta nella barra dei menu finché non si sceglie Esci. Se omesso nella richiesta resta il valore attuale. */
             keep_running_in_tray?: boolean;
+        };
+        DesktopRecoveryToken: {
+            /** @description Token monouso letto dal frammento `#token=` della pagina. */
+            token: string;
+        };
+        DesktopRecoveryAccount: {
+            id: string;
+            email: string;
+            name: string;
+            /** @description Vero se l'utente è titolare di almeno un'organizzazione. */
+            owner: boolean;
+        };
+        DesktopRecoveryAccountList: {
+            items: components["schemas"]["DesktopRecoveryAccount"][];
+        };
+        DesktopPasswordRecoveryRequest: {
+            token: string;
+            user_id: string;
+            password: string;
+        };
+        /**
+         * @description `starttls` (porta 587, consigliato), `tls` (TLS implicito, porta 465), `none` (nessuna cifratura: solo per un relay sulla rete locale che non offre TLS).
+         * @enum {string}
+         */
+        DesktopMailSecurity: "starttls" | "tls" | "none";
+        DesktopMailConfiguration: {
+            /** @description Server SMTP. Vuoto = invio delle email disattivato. */
+            host?: string;
+            /** @description Assente = 587 con `starttls` e `none`, 465 con `tls`. */
+            port?: number;
+            security: components["schemas"]["DesktopMailSecurity"];
+            username?: string;
+            /** @description Vero se è salvata una password (che non viene mai restituita). */
+            password_set: boolean;
+            /** @description Mittente (`Lido Aurora <prenotazioni@lidoaurora.it>`). Assente = l'utente SMTP se è un indirizzo email. */
+            from?: string;
+        };
+        DesktopMailConfigurationUpdate: {
+            host?: string;
+            port?: number;
+            security: components["schemas"]["DesktopMailSecurity"];
+            username?: string;
+            /** @description Assente = mantiene la password salvata; stringa vuota = la cancella. */
+            password?: string;
+            from?: string;
+        };
+        /** @description Variabili d'ambiente dell'edizione server utili anche sul PC (ADR 0031). Un campo assente usa il valore predefinito. Le altre variabili (indirizzo, cartella dati, chiave segreta, pagina pubblica, pagamenti online) sono fisse o non si applicano all'edizione desktop. */
+        DesktopAdvancedConfiguration: {
+            /**
+             * @description `ARENILE_LOG_LEVEL` (predefinito `info`).
+             * @enum {string}
+             */
+            log_level?: "debug" | "info" | "warn" | "error";
+            /** @description `ARENILE_REQUIRE_TOTP_FOR_OWNERS` (predefinito falso). */
+            require_totp_for_owners?: boolean;
+            /** @description `ARENILE_WEBHOOKS_ALLOW_PRIVATE`: webhook in uscita verso indirizzi della rete locale (predefinito falso). */
+            webhooks_allow_private?: boolean;
+            /** @description `ARENILE_WEBHOOK_ATTEMPT_RETENTION_DAYS` (predefinito 30). */
+            webhook_attempt_retention_days?: number;
+        };
+        DesktopConfiguration: {
+            mail: components["schemas"]["DesktopMailConfiguration"];
+            advanced: components["schemas"]["DesktopAdvancedConfiguration"];
+        };
+        DesktopConfigurationUpdate: {
+            mail: components["schemas"]["DesktopMailConfigurationUpdate"];
+            advanced: components["schemas"]["DesktopAdvancedConfiguration"];
+        };
+        DesktopMailTestRequest: {
+            /**
+             * Format: email
+             * @description Destinatario della prova; assente = l'email dell'utente collegato.
+             */
+            to?: string;
         };
         /** @enum {string} */
         DesktopBackupReason: "manual" | "daily" | "exit" | "pre_restore";
@@ -21043,6 +21221,178 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            501: components["responses"]["NotImplemented"];
+        };
+    };
+    requestDesktopPasswordRecovery: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Pagina di reimpostazione aperta sul PC */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            501: components["responses"]["NotImplemented"];
+        };
+    };
+    listDesktopRecoveryAccounts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DesktopRecoveryToken"];
+            };
+        };
+        responses: {
+            /** @description Utenti attivi, prima i titolari, poi per nome */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DesktopRecoveryAccountList"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            501: components["responses"]["NotImplemented"];
+        };
+    };
+    completeDesktopPasswordRecovery: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DesktopPasswordRecoveryRequest"];
+            };
+        };
+        responses: {
+            /** @description Password reimpostata e accesso effettuato */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Me"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            501: components["responses"]["NotImplemented"];
+        };
+    };
+    getDesktopConfiguration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Configurazione */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DesktopConfiguration"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            501: components["responses"]["NotImplemented"];
+        };
+    };
+    updateDesktopConfiguration: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Obbligatorio per le richieste autenticate via cookie che modificano
+                 *     dati: deve coincidere con il valore del cookie `arenile_csrf`.
+                 */
+                "X-CSRF-Token"?: components["parameters"]["CSRFToken"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DesktopConfigurationUpdate"];
+            };
+        };
+        responses: {
+            /** @description Configurazione salvata, riavvio del server interno in corso */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DesktopConfiguration"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            501: components["responses"]["NotImplemented"];
+        };
+    };
+    sendDesktopTestEmail: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Obbligatorio per le richieste autenticate via cookie che modificano
+                 *     dati: deve coincidere con il valore del cookie `arenile_csrf`.
+                 */
+                "X-CSRF-Token"?: components["parameters"]["CSRFToken"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["DesktopMailTestRequest"];
+            };
+        };
+        responses: {
+            /** @description Email di prova consegnata al server SMTP */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["UnprocessableEntity"];
             501: components["responses"]["NotImplemented"];
         };
     };

@@ -55,6 +55,8 @@ function desktopRoutes() {
     'GET /api/admin/v1/meta': () => json(200, META_DESKTOP),
     'GET /api/desktop/v1/settings': () => json(200, SETTINGS),
     'GET /api/desktop/v1/backups': () => json(200, BACKUPS),
+    'GET /api/desktop/v1/configuration': () =>
+      json(200, { mail: { security: 'starttls', password_set: false }, advanced: {} }),
   };
 }
 

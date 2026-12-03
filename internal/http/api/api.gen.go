@@ -885,6 +885,30 @@ func (e DecorationKind) Valid() bool {
 	}
 }
 
+// Defines values for DesktopAdvancedConfigurationLogLevel.
+const (
+	DesktopAdvancedConfigurationLogLevelDebug DesktopAdvancedConfigurationLogLevel = "debug"
+	DesktopAdvancedConfigurationLogLevelError DesktopAdvancedConfigurationLogLevel = "error"
+	DesktopAdvancedConfigurationLogLevelInfo  DesktopAdvancedConfigurationLogLevel = "info"
+	DesktopAdvancedConfigurationLogLevelWarn  DesktopAdvancedConfigurationLogLevel = "warn"
+)
+
+// Valid indicates whether the value is a known member of the DesktopAdvancedConfigurationLogLevel enum.
+func (e DesktopAdvancedConfigurationLogLevel) Valid() bool {
+	switch e {
+	case DesktopAdvancedConfigurationLogLevelDebug:
+		return true
+	case DesktopAdvancedConfigurationLogLevelError:
+		return true
+	case DesktopAdvancedConfigurationLogLevelInfo:
+		return true
+	case DesktopAdvancedConfigurationLogLevelWarn:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for DesktopBackupReason.
 const (
 	DesktopBackupReasonDaily      DesktopBackupReason = "daily"
@@ -903,6 +927,27 @@ func (e DesktopBackupReason) Valid() bool {
 	case DesktopBackupReasonManual:
 		return true
 	case DesktopBackupReasonPreRestore:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DesktopMailSecurity.
+const (
+	DesktopMailSecurityNone     DesktopMailSecurity = "none"
+	DesktopMailSecurityStarttls DesktopMailSecurity = "starttls"
+	DesktopMailSecurityTls      DesktopMailSecurity = "tls"
+)
+
+// Valid indicates whether the value is a known member of the DesktopMailSecurity enum.
+func (e DesktopMailSecurity) Valid() bool {
+	switch e {
+	case DesktopMailSecurityNone:
+		return true
+	case DesktopMailSecurityStarttls:
+		return true
+	case DesktopMailSecurityTls:
 		return true
 	default:
 		return false
@@ -1664,19 +1709,19 @@ func (e NotificationKind) Valid() bool {
 
 // Defines values for NotificationSeverity.
 const (
-	Error   NotificationSeverity = "error"
-	Info    NotificationSeverity = "info"
-	Warning NotificationSeverity = "warning"
+	NotificationSeverityError   NotificationSeverity = "error"
+	NotificationSeverityInfo    NotificationSeverity = "info"
+	NotificationSeverityWarning NotificationSeverity = "warning"
 )
 
 // Valid indicates whether the value is a known member of the NotificationSeverity enum.
 func (e NotificationSeverity) Valid() bool {
 	switch e {
-	case Error:
+	case NotificationSeverityError:
 		return true
-	case Info:
+	case NotificationSeverityInfo:
 		return true
-	case Warning:
+	case NotificationSeverityWarning:
 		return true
 	default:
 		return false
@@ -2444,6 +2489,8 @@ const (
 	ProblemTypeInvalidTransition          ProblemType = "invalid_transition"
 	ProblemTypeLanModeRequired            ProblemType = "lan_mode_required"
 	ProblemTypeLoopbackRequired           ProblemType = "loopback_required"
+	ProblemTypeMailNotConfigured          ProblemType = "mail_not_configured"
+	ProblemTypeMailTestFailed             ProblemType = "mail_test_failed"
 	ProblemTypeMethodNotAllowed           ProblemType = "method_not_allowed"
 	ProblemTypeMoveUndoConflict           ProblemType = "move_undo_conflict"
 	ProblemTypeMoveUndoExpired            ProblemType = "move_undo_expired"
@@ -2463,6 +2510,7 @@ const (
 	ProblemTypePrintingUnavailable        ProblemType = "printing_unavailable"
 	ProblemTypeQuotaExceeded              ProblemType = "quota_exceeded"
 	ProblemTypeRateLimited                ProblemType = "rate_limited"
+	ProblemTypeRecoveryTokenInvalid       ProblemType = "recovery_token_invalid"
 	ProblemTypeRefundInProgress           ProblemType = "refund_in_progress"
 	ProblemTypeRenewalExpired             ProblemType = "renewal_expired"
 	ProblemTypeSeasonRolloverConflict     ProblemType = "season_rollover_conflict"
@@ -2546,6 +2594,10 @@ func (e ProblemType) Valid() bool {
 		return true
 	case ProblemTypeLoopbackRequired:
 		return true
+	case ProblemTypeMailNotConfigured:
+		return true
+	case ProblemTypeMailTestFailed:
+		return true
 	case ProblemTypeMethodNotAllowed:
 		return true
 	case ProblemTypeMoveUndoConflict:
@@ -2583,6 +2635,8 @@ func (e ProblemType) Valid() bool {
 	case ProblemTypeQuotaExceeded:
 		return true
 	case ProblemTypeRateLimited:
+		return true
+	case ProblemTypeRecoveryTokenInvalid:
 		return true
 	case ProblemTypeRefundInProgress:
 		return true
@@ -6324,6 +6378,24 @@ type DecorationKind string
 // DecorationVariant Variante di colore dell'illustrazione, se l'illustrazione ne prevede (bandiera_mare: green, yellow, red).
 type DecorationVariant = string
 
+// DesktopAdvancedConfiguration Variabili d'ambiente dell'edizione server utili anche sul PC (ADR 0031). Un campo assente usa il valore predefinito. Le altre variabili (indirizzo, cartella dati, chiave segreta, pagina pubblica, pagamenti online) sono fisse o non si applicano all'edizione desktop.
+type DesktopAdvancedConfiguration struct {
+	// LogLevel `ARENILE_LOG_LEVEL` (predefinito `info`).
+	LogLevel *DesktopAdvancedConfigurationLogLevel `json:"log_level,omitempty"`
+
+	// RequireTotpForOwners `ARENILE_REQUIRE_TOTP_FOR_OWNERS` (predefinito falso).
+	RequireTotpForOwners *bool `json:"require_totp_for_owners,omitempty"`
+
+	// WebhookAttemptRetentionDays `ARENILE_WEBHOOK_ATTEMPT_RETENTION_DAYS` (predefinito 30).
+	WebhookAttemptRetentionDays *int `json:"webhook_attempt_retention_days,omitempty"`
+
+	// WebhooksAllowPrivate `ARENILE_WEBHOOKS_ALLOW_PRIVATE`: webhook in uscita verso indirizzi della rete locale (predefinito falso).
+	WebhooksAllowPrivate *bool `json:"webhooks_allow_private,omitempty"`
+}
+
+// DesktopAdvancedConfigurationLogLevel `ARENILE_LOG_LEVEL` (predefinito `info`).
+type DesktopAdvancedConfigurationLogLevel string
+
 // DesktopBackup defines model for DesktopBackup.
 type DesktopBackup struct {
 	CreatedAt time.Time           `json:"created_at"`
@@ -6340,6 +6412,90 @@ type DesktopBackupList struct {
 
 // DesktopBackupReason defines model for DesktopBackupReason.
 type DesktopBackupReason string
+
+// DesktopConfiguration defines model for DesktopConfiguration.
+type DesktopConfiguration struct {
+	// Advanced Variabili d'ambiente dell'edizione server utili anche sul PC (ADR 0031). Un campo assente usa il valore predefinito. Le altre variabili (indirizzo, cartella dati, chiave segreta, pagina pubblica, pagamenti online) sono fisse o non si applicano all'edizione desktop.
+	Advanced DesktopAdvancedConfiguration `json:"advanced"`
+	Mail     DesktopMailConfiguration     `json:"mail"`
+}
+
+// DesktopConfigurationUpdate defines model for DesktopConfigurationUpdate.
+type DesktopConfigurationUpdate struct {
+	// Advanced Variabili d'ambiente dell'edizione server utili anche sul PC (ADR 0031). Un campo assente usa il valore predefinito. Le altre variabili (indirizzo, cartella dati, chiave segreta, pagina pubblica, pagamenti online) sono fisse o non si applicano all'edizione desktop.
+	Advanced DesktopAdvancedConfiguration   `json:"advanced"`
+	Mail     DesktopMailConfigurationUpdate `json:"mail"`
+}
+
+// DesktopMailConfiguration defines model for DesktopMailConfiguration.
+type DesktopMailConfiguration struct {
+	// From Mittente (`Lido Aurora <prenotazioni@lidoaurora.it>`). Assente = l'utente SMTP se è un indirizzo email.
+	From *string `json:"from,omitempty"`
+
+	// Host Server SMTP. Vuoto = invio delle email disattivato.
+	Host *string `json:"host,omitempty"`
+
+	// PasswordSet Vero se è salvata una password (che non viene mai restituita).
+	PasswordSet bool `json:"password_set"`
+
+	// Port Assente = 587 con `starttls` e `none`, 465 con `tls`.
+	Port *int `json:"port,omitempty"`
+
+	// Security `starttls` (porta 587, consigliato), `tls` (TLS implicito, porta 465), `none` (nessuna cifratura: solo per un relay sulla rete locale che non offre TLS).
+	Security DesktopMailSecurity `json:"security"`
+	Username *string             `json:"username,omitempty"`
+}
+
+// DesktopMailConfigurationUpdate defines model for DesktopMailConfigurationUpdate.
+type DesktopMailConfigurationUpdate struct {
+	From *string `json:"from,omitempty"`
+	Host *string `json:"host,omitempty"`
+
+	// Password Assente = mantiene la password salvata; stringa vuota = la cancella.
+	Password *string `json:"password,omitempty"`
+	Port     *int    `json:"port,omitempty"`
+
+	// Security `starttls` (porta 587, consigliato), `tls` (TLS implicito, porta 465), `none` (nessuna cifratura: solo per un relay sulla rete locale che non offre TLS).
+	Security DesktopMailSecurity `json:"security"`
+	Username *string             `json:"username,omitempty"`
+}
+
+// DesktopMailSecurity `starttls` (porta 587, consigliato), `tls` (TLS implicito, porta 465), `none` (nessuna cifratura: solo per un relay sulla rete locale che non offre TLS).
+type DesktopMailSecurity string
+
+// DesktopMailTestRequest defines model for DesktopMailTestRequest.
+type DesktopMailTestRequest struct {
+	// To Destinatario della prova; assente = l'email dell'utente collegato.
+	To *openapi_types.Email `json:"to,omitempty"`
+}
+
+// DesktopPasswordRecoveryRequest defines model for DesktopPasswordRecoveryRequest.
+type DesktopPasswordRecoveryRequest struct {
+	Password string `json:"password"`
+	Token    string `json:"token"`
+	UserId   string `json:"user_id"`
+}
+
+// DesktopRecoveryAccount defines model for DesktopRecoveryAccount.
+type DesktopRecoveryAccount struct {
+	Email string `json:"email"`
+	Id    string `json:"id"`
+	Name  string `json:"name"`
+
+	// Owner Vero se l'utente è titolare di almeno un'organizzazione.
+	Owner bool `json:"owner"`
+}
+
+// DesktopRecoveryAccountList defines model for DesktopRecoveryAccountList.
+type DesktopRecoveryAccountList struct {
+	Items []DesktopRecoveryAccount `json:"items"`
+}
+
+// DesktopRecoveryToken defines model for DesktopRecoveryToken.
+type DesktopRecoveryToken struct {
+	// Token Token monouso letto dal frammento `#token=` della pagina.
+	Token string `json:"token"`
+}
 
 // DesktopRestoreScheduled defines model for DesktopRestoreScheduled.
 type DesktopRestoreScheduled struct {
@@ -16075,6 +16231,20 @@ type RestoreDesktopBackupParams struct {
 	XCSRFToken *CSRFToken `json:"X-CSRF-Token,omitempty"`
 }
 
+// UpdateDesktopConfigurationParams defines parameters for UpdateDesktopConfiguration.
+type UpdateDesktopConfigurationParams struct {
+	// XCSRFToken Obbligatorio per le richieste autenticate via cookie che modificano
+	// dati: deve coincidere con il valore del cookie `arenile_csrf`.
+	XCSRFToken *CSRFToken `json:"X-CSRF-Token,omitempty"`
+}
+
+// SendDesktopTestEmailParams defines parameters for SendDesktopTestEmail.
+type SendDesktopTestEmailParams struct {
+	// XCSRFToken Obbligatorio per le richieste autenticate via cookie che modificano
+	// dati: deve coincidere con il valore del cookie `arenile_csrf`.
+	XCSRFToken *CSRFToken `json:"X-CSRF-Token,omitempty"`
+}
+
 // UpdateDesktopSettingsParams defines parameters for UpdateDesktopSettings.
 type UpdateDesktopSettingsParams struct {
 	// XCSRFToken Obbligatorio per le richieste autenticate via cookie che modificano
@@ -16708,8 +16878,20 @@ type CreateZoneJSONRequestBody = ZoneInput
 // UpdateZoneJSONRequestBody defines body for UpdateZone for application/json ContentType.
 type UpdateZoneJSONRequestBody = ZoneInput
 
+// UpdateDesktopConfigurationJSONRequestBody defines body for UpdateDesktopConfiguration for application/json ContentType.
+type UpdateDesktopConfigurationJSONRequestBody = DesktopConfigurationUpdate
+
+// SendDesktopTestEmailJSONRequestBody defines body for SendDesktopTestEmail for application/json ContentType.
+type SendDesktopTestEmailJSONRequestBody = DesktopMailTestRequest
+
 // CompleteFirstRunJSONRequestBody defines body for CompleteFirstRun for application/json ContentType.
 type CompleteFirstRunJSONRequestBody = FirstRunRequest
+
+// CompleteDesktopPasswordRecoveryJSONRequestBody defines body for CompleteDesktopPasswordRecovery for application/json ContentType.
+type CompleteDesktopPasswordRecoveryJSONRequestBody = DesktopPasswordRecoveryRequest
+
+// ListDesktopRecoveryAccountsJSONRequestBody defines body for ListDesktopRecoveryAccounts for application/json ContentType.
+type ListDesktopRecoveryAccountsJSONRequestBody = DesktopRecoveryToken
 
 // UpdateDesktopSettingsJSONRequestBody defines body for UpdateDesktopSettings for application/json ContentType.
 type UpdateDesktopSettingsJSONRequestBody = DesktopSettings
@@ -17718,12 +17900,30 @@ type ServerInterface interface {
 	// RestoreDesktopBackup Pianifica il ripristino di un backup (riavvio del server interno)
 	// (POST /api/desktop/v1/backups/{backupName}/restore)
 	RestoreDesktopBackup(w http.ResponseWriter, r *http.Request, backupName BackupName, params RestoreDesktopBackupParams)
+	// GetDesktopConfiguration Configurazione del server interno (posta in uscita e opzioni avanzate)
+	// (GET /api/desktop/v1/configuration)
+	GetDesktopConfiguration(w http.ResponseWriter, r *http.Request)
+	// UpdateDesktopConfiguration Salva la configurazione e riavvia il server interno
+	// (PUT /api/desktop/v1/configuration)
+	UpdateDesktopConfiguration(w http.ResponseWriter, r *http.Request, params UpdateDesktopConfigurationParams)
+	// SendDesktopTestEmail Invia un'email di prova con la configurazione in uso
+	// (POST /api/desktop/v1/configuration/mail-test)
+	SendDesktopTestEmail(w http.ResponseWriter, r *http.Request, params SendDesktopTestEmailParams)
 	// GetFirstRunStatus Indica se serve la creazione guidata del primo utente owner
 	// (GET /api/desktop/v1/first-run)
 	GetFirstRunStatus(w http.ResponseWriter, r *http.Request)
 	// CompleteFirstRun Crea l'utente owner, l'organizzazione e lo stabilimento al primo avvio
 	// (POST /api/desktop/v1/first-run)
 	CompleteFirstRun(w http.ResponseWriter, r *http.Request)
+	// CompleteDesktopPasswordRecovery Reimposta la password di un utente ed esegue l'accesso
+	// (POST /api/desktop/v1/password-recovery)
+	CompleteDesktopPasswordRecovery(w http.ResponseWriter, r *http.Request)
+	// ListDesktopRecoveryAccounts Utenti attivi di questa installazione, per scegliere quale reimpostare
+	// (POST /api/desktop/v1/password-recovery/accounts)
+	ListDesktopRecoveryAccounts(w http.ResponseWriter, r *http.Request)
+	// RequestDesktopPasswordRecovery Apre la pagina di reimpostazione della password nella finestra dell'app (password dimenticata)
+	// (POST /api/desktop/v1/password-recovery/request)
+	RequestDesktopPasswordRecovery(w http.ResponseWriter, r *http.Request)
 	// GetDesktopSettings Impostazioni dell'app desktop (backup, aggiornamenti, rete locale)
 	// (GET /api/desktop/v1/settings)
 	GetDesktopSettings(w http.ResponseWriter, r *http.Request)
@@ -19767,6 +19967,24 @@ func (_ Unimplemented) RestoreDesktopBackup(w http.ResponseWriter, r *http.Reque
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// GetDesktopConfiguration Configurazione del server interno (posta in uscita e opzioni avanzate)
+// (GET /api/desktop/v1/configuration)
+func (_ Unimplemented) GetDesktopConfiguration(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateDesktopConfiguration Salva la configurazione e riavvia il server interno
+// (PUT /api/desktop/v1/configuration)
+func (_ Unimplemented) UpdateDesktopConfiguration(w http.ResponseWriter, r *http.Request, params UpdateDesktopConfigurationParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// SendDesktopTestEmail Invia un'email di prova con la configurazione in uso
+// (POST /api/desktop/v1/configuration/mail-test)
+func (_ Unimplemented) SendDesktopTestEmail(w http.ResponseWriter, r *http.Request, params SendDesktopTestEmailParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // GetFirstRunStatus Indica se serve la creazione guidata del primo utente owner
 // (GET /api/desktop/v1/first-run)
 func (_ Unimplemented) GetFirstRunStatus(w http.ResponseWriter, r *http.Request) {
@@ -19776,6 +19994,24 @@ func (_ Unimplemented) GetFirstRunStatus(w http.ResponseWriter, r *http.Request)
 // CompleteFirstRun Crea l'utente owner, l'organizzazione e lo stabilimento al primo avvio
 // (POST /api/desktop/v1/first-run)
 func (_ Unimplemented) CompleteFirstRun(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CompleteDesktopPasswordRecovery Reimposta la password di un utente ed esegue l'accesso
+// (POST /api/desktop/v1/password-recovery)
+func (_ Unimplemented) CompleteDesktopPasswordRecovery(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListDesktopRecoveryAccounts Utenti attivi di questa installazione, per scegliere quale reimpostare
+// (POST /api/desktop/v1/password-recovery/accounts)
+func (_ Unimplemented) ListDesktopRecoveryAccounts(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// RequestDesktopPasswordRecovery Apre la pagina di reimpostazione della password nella finestra dell'app (password dimenticata)
+// (POST /api/desktop/v1/password-recovery/request)
+func (_ Unimplemented) RequestDesktopPasswordRecovery(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -40287,6 +40523,102 @@ func (siw *ServerInterfaceWrapper) RestoreDesktopBackup(w http.ResponseWriter, r
 	handler.ServeHTTP(w, r)
 }
 
+// GetDesktopConfiguration operation middleware
+func (siw *ServerInterfaceWrapper) GetDesktopConfiguration(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetDesktopConfiguration(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateDesktopConfiguration operation middleware
+func (siw *ServerInterfaceWrapper) UpdateDesktopConfiguration(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params UpdateDesktopConfigurationParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken CSRFToken
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = &XCSRFToken
+
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateDesktopConfiguration(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SendDesktopTestEmail operation middleware
+func (siw *ServerInterfaceWrapper) SendDesktopTestEmail(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params SendDesktopTestEmailParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken CSRFToken
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = &XCSRFToken
+
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SendDesktopTestEmail(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetFirstRunStatus operation middleware
 func (siw *ServerInterfaceWrapper) GetFirstRunStatus(w http.ResponseWriter, r *http.Request) {
 
@@ -40306,6 +40638,48 @@ func (siw *ServerInterfaceWrapper) CompleteFirstRun(w http.ResponseWriter, r *ht
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.CompleteFirstRun(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CompleteDesktopPasswordRecovery operation middleware
+func (siw *ServerInterfaceWrapper) CompleteDesktopPasswordRecovery(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CompleteDesktopPasswordRecovery(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListDesktopRecoveryAccounts operation middleware
+func (siw *ServerInterfaceWrapper) ListDesktopRecoveryAccounts(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListDesktopRecoveryAccounts(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RequestDesktopPasswordRecovery operation middleware
+func (siw *ServerInterfaceWrapper) RequestDesktopPasswordRecovery(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RequestDesktopPasswordRecovery(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -43186,6 +43560,24 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/api/desktop/v1/backups/{backupName}/restore", wrapper.RestoreDesktopBackup)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/api/desktop/v1/password-recovery/request", wrapper.RequestDesktopPasswordRecovery)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/api/desktop/v1/password-recovery/accounts", wrapper.ListDesktopRecoveryAccounts)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/api/desktop/v1/password-recovery", wrapper.CompleteDesktopPasswordRecovery)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/api/desktop/v1/configuration", wrapper.GetDesktopConfiguration)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/api/desktop/v1/configuration", wrapper.UpdateDesktopConfiguration)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/api/desktop/v1/configuration/mail-test", wrapper.SendDesktopTestEmail)
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/api/admin/v1/establishments/{establishmentId}/seasons/{seasonId}/rollover", wrapper.RolloverSeason)

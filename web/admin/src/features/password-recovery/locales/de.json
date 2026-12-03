@@ -1,0 +1,39 @@
+{
+  "title": "Passwort zurücksetzen",
+  "description": "Wählen Sie Ihren Benutzer und ein neues Passwort. Danach sind Sie direkt in Arenile angemeldet.",
+  "owner": "Inhaber",
+  "fields": {
+    "user": "Benutzer",
+    "password": "Neues Passwort",
+    "passwordHint": "Mindestens 10 Zeichen. Es gilt auch für die anderen Geräte des Strandbads. Falls Sie den Bestätigungscode (2FA) aktiviert hatten, wird er deaktiviert: Sie können ihn in Ihrem Profil wieder aktivieren.",
+    "passwordConfirm": "Neues Passwort wiederholen"
+  },
+  "submit": "Passwort speichern und anmelden",
+  "submitting": "Wird gespeichert…",
+  "backToLogin": "Zurück zur Anmeldung",
+  "validation": {
+    "userRequired": "Wählen Sie den Benutzer, dessen Passwort zurückgesetzt werden soll.",
+    "passwordTooShort": "Das Passwort muss mindestens 10 Zeichen lang sein.",
+    "passwordMismatch": "Die beiden Passwörter stimmen nicht überein.",
+    "tooLong": "Text zu lang."
+  },
+  "errors": {
+    "noTokenTitle": "Unvollständiger Link",
+    "noToken": "Diese Seite öffnet sich über „Passwort vergessen?“ auf der Anmeldeseite oder über das Arenile-Menü, Eintrag „Passwort zurücksetzen…“: Der Link enthält einen Sicherheitscode.",
+    "tokenInvalidTitle": "Der Link ist nicht mehr gültig",
+    "tokenInvalid": "Der Link gilt 15 Minuten und nur einmal: Er ist abgelaufen oder wurde bereits verwendet. Fordern Sie einen neuen über „Passwort vergessen?“ auf der Anmeldeseite oder über das Arenile-Menü, Eintrag „Passwort zurücksetzen…“ an.",
+    "noAccounts": "Es gibt keine aktiven Benutzer zum Zurücksetzen.",
+    "network": "Arenile antwortet nicht: Prüfen Sie, ob die App geöffnet ist, und versuchen Sie es erneut.",
+    "generic": "Das Passwort konnte nicht gespeichert werden. Versuchen Sie es erneut."
+  },
+  "forgot": {
+    "action": "Passwort vergessen?",
+    "openedTitle": "Wiederherstellungsseite geöffnet",
+    "opened": "Die Seite zum Zurücksetzen des Passworts wurde geöffnet. Falls Sie sie nicht sehen, prüfen Sie die geöffneten Fenster auf diesem Computer.",
+    "tooSoon": "Sie haben gerade das Zurücksetzen angefordert: Warten Sie einige Sekunden und versuchen Sie es erneut.",
+    "network": "Arenile antwortet nicht: Prüfen Sie, ob die App geöffnet ist, und versuchen Sie es erneut.",
+    "failed": "Die Wiederherstellungsseite konnte nicht geöffnet werden. Versuchen Sie es erneut oder verwenden Sie das Arenile-Menü, Eintrag „Passwort zurücksetzen…“.",
+    "lanTitle": "Zurücksetzen am Computer des Strandbads",
+    "lan": "Aus Sicherheitsgründen kann das Passwort nur an dem Computer zurückgesetzt werden, auf dem Arenile installiert ist: Öffnen Sie dort das Arenile-Menü und wählen Sie „Passwort zurücksetzen…“."
+  }
+}

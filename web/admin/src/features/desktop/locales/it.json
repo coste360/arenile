@@ -68,7 +68,10 @@
   "validation": {
     "backupDir": "Indica la cartella dei backup.",
     "retention": "Inserisci un numero da 1 a 365.",
-    "port": "Inserisci una porta da 1024 a 65535."
+    "port": "Inserisci una porta da 1024 a 65535.",
+    "mailPort": "Inserisci una porta da 1 a 65535, oppure lascia vuoto.",
+    "retentionDays": "Inserisci un numero da 1 a 365, oppure lascia vuoto.",
+    "tooLong": "Testo troppo lungo."
   },
   "online": {
     "publicPage": {
@@ -91,5 +94,75 @@
       "step4": "Avvia Arenile sul server e attiva da lì la pagina pubblica e i pagamenti online.",
       "noSync": "L'app desktop e l'istanza online non si sincronizzano: dopo il passaggio lavora solo sull'istanza online (puoi collegare questa app in modalità remota)."
     }
+  },
+  "configuration": {
+    "title": "Configurazione",
+    "save": "Salva e riavvia",
+    "saveFailed": "Configurazione non salvata",
+    "restartNote": "Salvando, il server interno di Arenile si riavvia per qualche secondo: le postazioni in rete locale si ricollegano da sole."
+  },
+  "mail": {
+    "title": "Posta in uscita",
+    "description": "Il server di posta con cui Arenile invia le email ai clienti (conferme, promemoria) e gli avvisi allo staff. Senza un server di posta queste email non partono. I dati li trovi nelle impostazioni del tuo provider di posta.",
+    "host": "Server SMTP",
+    "hostHint": "Lascia vuoto per non inviare email.",
+    "hostPlaceholder": "smtp.esempio.it",
+    "security": "Sicurezza",
+    "securities": {
+      "starttls": "STARTTLS (consigliato)",
+      "tls": "TLS",
+      "none": "Nessuna cifratura"
+    },
+    "port": "Porta",
+    "portHint": "Vuoto = {{port}}, la porta predefinita per la sicurezza scelta.",
+    "noneWarningTitle": "Connessione non cifrata",
+    "noneWarning": "Password ed email viaggiano in chiaro. Usala solo per un server di posta sulla rete del lido che non offre la cifratura.",
+    "username": "Utente",
+    "password": "Password",
+    "passwordSaved": "Salvata",
+    "passwordKeepHint": "Lascia vuoto per mantenere la password salvata.",
+    "passwordRemove": "Rimuovi password",
+    "passwordWillBeRemoved": "La password salvata verrà rimossa al salvataggio.",
+    "passwordKeep": "Mantienila",
+    "from": "Mittente",
+    "fromHint": "Nome e indirizzo che i clienti vedono. Vuoto = l'utente, se è un indirizzo email.",
+    "fromPlaceholder": "Lido Aurora <prenotazioni@lidoaurora.it>",
+    "test": {
+      "to": "Destinatario della prova",
+      "send": "Invia email di prova",
+      "hint": "La prova usa la configurazione salvata: se hai cambiato i campi, salva prima. Vuoto = la tua email.",
+      "sentTo": "Email di prova inviata a {{to}}. Controlla la casella (anche la posta indesiderata).",
+      "sent": "Email di prova inviata. Controlla la casella (anche la posta indesiderata).",
+      "notConfiguredTitle": "Posta in uscita non configurata",
+      "notConfigured": "Inserisci il server SMTP, salva e, dopo il riavvio, riprova.",
+      "failedTitle": "Invio non riuscito",
+      "failedUnknown": "Il server di posta non ha accettato l'email."
+    }
+  },
+  "advanced": {
+    "title": "Avanzate",
+    "description": "Opzioni per chi gestisce l'installazione. In genere vanno bene i valori predefiniti.",
+    "logLevel": "Dettaglio dei log",
+    "logLevelHint": "Quanto scrive Arenile nei file di log. Aumentalo solo se te lo chiede l'assistenza.",
+    "logLevelDefault": "Predefinito (normale)",
+    "logLevels": {
+      "debug": "Dettagliato (debug)",
+      "info": "Normale (info)",
+      "warn": "Solo avvisi (warn)",
+      "error": "Solo errori (error)"
+    },
+    "requireTotp": "Codice di verifica obbligatorio per i titolari",
+    "requireTotpHint": "I titolari devono attivare l'accesso con il codice di verifica (2FA). Predefinito: disattivato.",
+    "webhooksPrivate": "Webhook verso la rete locale",
+    "webhooksPrivateHint": "Permette ai webhook in uscita di raggiungere indirizzi della rete del lido. Predefinito: disattivato.",
+    "retentionDays": "Giorni di conservazione dei tentativi dei webhook",
+    "retentionDaysHint": "Da 1 a 365. Vuoto = {{days}} giorni."
+  },
+  "restart": {
+    "title": "Riavvio del server interno…",
+    "description": "Arenile applica la nuova configurazione: la pagina si ricaricherà da sola tra qualche secondo.",
+    "timeoutTitle": "Il server interno non risponde",
+    "timeout": "Arenile non è tornato disponibile entro un minuto. Prova a ricaricare la pagina; se non basta, chiudi Arenile dal menu e riaprilo.",
+    "reload": "Ricarica la pagina"
   }
 }

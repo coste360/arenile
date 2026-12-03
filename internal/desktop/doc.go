@@ -32,14 +32,19 @@
 //     as `arenile serve`, migrations included) -> panel (app window of the
 //     shell build, else browser) on /admin/ or /admin/first-run#token=...
 //     -> tray menu, daily backups, native notification of a new version
-//     (app.WithUpdateNotifier), restore = stop, replace,
-//     start -> exit backup after the stop.
+//     (app.WithUpdateNotifier), restore or new configuration = stop,
+//     (replace), rebuild the config, start -> exit backup after the stop.
 //   - activate.go: the single-instance activation listener (a second
 //     launch brings the running window to the front).
 //   - shell/: the native panel window (webview, macOS menu, downloads).
 //   - runtime.go: Runtime implements control.Control (and
 //     meta.RuntimeProvider): settings with side effects, backups, restore
-//     requests, first-run token, LAN state for /meta.
+//     and configuration restart requests, first-run token, password
+//     recovery token (rate-limited), LAN state for /meta.
+//   - configuration.go: desktop-config.json (ADR 0031: outgoing mail and
+//     advanced options, SMTP password encrypted with the installation key)
+//     and Overrides, the closed list of core variables it may set.
+//   - recovery.go: RecoveryToken, the one-time password recovery token.
 //   - backup.go: Backuper, retention, Scheduler (daily, retried hourly
 //     after a failure, aware of the last daily backup across restarts).
 //   - instance.go, lock_*.go: InstanceLock, instance.json (the running

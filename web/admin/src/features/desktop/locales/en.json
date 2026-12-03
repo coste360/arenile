@@ -68,7 +68,10 @@
   "validation": {
     "backupDir": "Enter the backup folder.",
     "retention": "Enter a number from 1 to 365.",
-    "port": "Enter a port from 1024 to 65535."
+    "port": "Enter a port from 1024 to 65535.",
+    "mailPort": "Enter a port from 1 to 65535, or leave empty.",
+    "retentionDays": "Enter a number from 1 to 365, or leave empty.",
+    "tooLong": "Text too long."
   },
   "online": {
     "publicPage": {
@@ -91,5 +94,75 @@
       "step4": "Start Arenile on the server and enable the public page and online payments from there.",
       "noSync": "The desktop app and the online instance do not synchronise: after the move, work only on the online instance (you can connect this app in remote mode)."
     }
+  },
+  "configuration": {
+    "title": "Configuration",
+    "save": "Save and restart",
+    "saveFailed": "Configuration not saved",
+    "restartNote": "When you save, the internal Arenile server restarts for a few seconds: the devices on the local network reconnect by themselves."
+  },
+  "mail": {
+    "title": "Outgoing mail",
+    "description": "The mail server Arenile uses to send emails to customers (confirmations, reminders) and notices to the staff. Without a mail server these emails are not sent. You will find the details in the settings of your email provider.",
+    "host": "SMTP server",
+    "hostHint": "Leave empty to send no email.",
+    "hostPlaceholder": "smtp.example.com",
+    "security": "Security",
+    "securities": {
+      "starttls": "STARTTLS (recommended)",
+      "tls": "TLS",
+      "none": "No encryption"
+    },
+    "port": "Port",
+    "portHint": "Empty = {{port}}, the default port for the chosen security.",
+    "noneWarningTitle": "Unencrypted connection",
+    "noneWarning": "Password and emails travel in clear text. Use it only for a mail server on the beach network that does not offer encryption.",
+    "username": "Username",
+    "password": "Password",
+    "passwordSaved": "Saved",
+    "passwordKeepHint": "Leave empty to keep the saved password.",
+    "passwordRemove": "Remove password",
+    "passwordWillBeRemoved": "The saved password will be removed when you save.",
+    "passwordKeep": "Keep it",
+    "from": "Sender",
+    "fromHint": "Name and address customers see. Empty = the username, if it is an email address.",
+    "fromPlaceholder": "Lido Aurora <bookings@lidoaurora.com>",
+    "test": {
+      "to": "Test recipient",
+      "send": "Send test email",
+      "hint": "The test uses the saved configuration: if you changed the fields, save first. Empty = your email.",
+      "sentTo": "Test email sent to {{to}}. Check the inbox (and the spam folder).",
+      "sent": "Test email sent. Check the inbox (and the spam folder).",
+      "notConfiguredTitle": "Outgoing mail not configured",
+      "notConfigured": "Enter the SMTP server, save and, after the restart, try again.",
+      "failedTitle": "Sending failed",
+      "failedUnknown": "The mail server did not accept the email."
+    }
+  },
+  "advanced": {
+    "title": "Advanced",
+    "description": "Options for whoever manages the installation. The defaults are usually fine.",
+    "logLevel": "Log detail",
+    "logLevelHint": "How much Arenile writes in the log files. Raise it only if support asks you to.",
+    "logLevelDefault": "Default (normal)",
+    "logLevels": {
+      "debug": "Detailed (debug)",
+      "info": "Normal (info)",
+      "warn": "Warnings only (warn)",
+      "error": "Errors only (error)"
+    },
+    "requireTotp": "Verification code required for owners",
+    "requireTotpHint": "Owners must turn on sign-in with a verification code (2FA). Default: off.",
+    "webhooksPrivate": "Webhooks to the local network",
+    "webhooksPrivateHint": "Lets outgoing webhooks reach addresses on the beach network. Default: off.",
+    "retentionDays": "Days to keep webhook attempts",
+    "retentionDaysHint": "From 1 to 365. Empty = {{days}} days."
+  },
+  "restart": {
+    "title": "Restarting the internal server…",
+    "description": "Arenile is applying the new configuration: the page will reload by itself in a few seconds.",
+    "timeoutTitle": "The internal server is not responding",
+    "timeout": "Arenile did not come back within a minute. Try reloading the page; if that is not enough, quit Arenile from the menu and open it again.",
+    "reload": "Reload the page"
   }
 }

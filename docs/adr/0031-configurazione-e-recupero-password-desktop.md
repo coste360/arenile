@@ -1,0 +1,83 @@
+# 0031 — Configurazione dal pannello e recupero della password sull'edizione desktop
+
+- **Stato:** accettato
+- **Data:** 2026-12-03
+- **Sezioni della specifica:** `docs/spec/29-edizione-desktop-e-app-mobile.md`, `docs/spec/16-utenti-ruoli-e-autenticazione.md`
+
+## Contesto
+
+L'edizione desktop costruisce la configurazione del core da una mappa fissa (`desktop.DesktopConfig`), non
+dall'ambiente del processo, così l'app si comporta allo stesso modo su ogni PC. Ne seguono due problemi
+segnalati dai gestori:
+
+- **Nessuna posta in uscita.** `ARENILE_SMTP_URL` e `ARENILE_MAIL_FROM` non arrivano mai al core: conferme,
+  promemoria e avvisi non partono. Un gestore su Windows non sa impostare variabili d'ambiente, e anche se
+  lo facesse il launcher le ignorerebbe.
+- **Nessun recupero della password.** Il reset via email della sezione 16.2 non esiste, la CLI `arenile`
+  non è installata con l'app e il token del primo avvio vale solo finché non esistono utenti. Chi dimentica la
+  password perde l'accesso ai propri dati.
+
+Inoltre molti gestori, al primo avvio, credono che l'email richiesta venga inviata a Coste360.
+
+Alternative scartate:
+
+- leggere le variabili d'ambiente del processo sulla desktop: rompe il profilo fisso e non risolve il
+  problema (il gestore non le sa impostare);
+- un editor libero di tutte le variabili: permetterebbe di cambiare indirizzo, cartella dati, edizione o
+  `ARENILE_DEV`, cioè proprio ciò che il profilo fisso protegge;
+- reset via email anche sulla desktop: richiede la posta già configurata, e l'email del primo avvio spesso
+  non è una casella letta.
+
+## Decisione
+
+**Configurazione dal pannello.** La pagina *Impostazioni dell'app desktop* ha una sezione *Configurazione*
+(`GET/PUT /api/desktop/v1/configuration`) con:
+
+- *Posta in uscita*: server, porta, sicurezza (`starttls`, `tls`, `none`), utente, password, mittente, e il
+  pulsante *Invia email di prova* (`POST /api/desktop/v1/configuration/mail-test`). Il launcher compone
+  `ARENILE_SMTP_URL` (`smtp://`, `smtps://`, `?tls=none`) e `ARENILE_MAIL_FROM`.
+- *Avanzate*: solo le variabili utili sul PC del lido, con tipo e validazione: `ARENILE_LOG_LEVEL`,
+  `ARENILE_REQUIRE_TOTP_FOR_OWNERS`, `ARENILE_WEBHOOKS_ALLOW_PRIVATE`,
+  `ARENILE_WEBHOOK_ATTEMPT_RETENTION_DAYS`.
+
+I valori stanno in `<cartella dati>/desktop-config.json`; la password SMTP è cifrata con la chiave segreta
+dell'installazione (`crypto.KeyRing`, la stessa che sta nel portachiavi del sistema) e non torna mai al
+browser. Le voci sono una lista chiusa: `DesktopConfig` le aggiunge alla mappa fissa e le chiavi del
+profilo (indirizzo, URL, cartella dati, chiave, edizione, telemetria, migrazioni) vincono sempre. La
+validazione è quella del core (`config.Parse` sulla mappa risultante), quindi un valore che l'edizione server
+rifiuterebbe è rifiutato anche qui. Salvare riavvia il server interno con lo stesso percorso del ripristino
+di un backup. L'edizione server non cambia: continua a leggere l'ambiente.
+
+**Recupero della password sulla desktop.** Chi usa il PC ha già il database, i backup e la chiave nel
+portachiavi: può comunque fare tutto. Il recupero quindi non chiede un secondo fattore, ma garantisce che
+avvenga davanti a quel PC:
+
+1. *Password dimenticata?* nella pagina di accesso (solo edizione desktop e solo se il browser è su
+   loopback; dalla rete locale la pagina spiega di usare il PC dove è installato Arenile) e *Reimposta
+   password…* nel menu dell'app chiamano `POST /api/desktop/v1/password-recovery/request`.
+2. Il launcher genera un token monouso (256 bit, 15 minuti, uno solo valido alla volta) e apre
+   `/admin/recover#token=...` nella finestra dell'app o nel browser predefinito. Il token non torna mai a chi
+   ha fatto la richiesta: una pagina web estranea che chiamasse l'indirizzo locale farebbe solo apparire la
+   pagina sullo schermo (richieste limitate a una ogni 5 secondi).
+3. La pagina elenca gli utenti attivi (`.../accounts`), il gestore sceglie l'utente e la nuova password
+   (`POST /api/desktop/v1/password-recovery`). In una transazione: nuova password, secondo fattore disattivato
+   per quell'utente, sessioni chiuse, voce `user.password_recovered` nel registro delle attività. Il token si
+   consuma solo se l'operazione riesce; poi l'utente è collegato.
+
+Tutte le operazioni `/api/desktop/v1/password-recovery*` passano da `middleware.LoopbackOnly` (peer TCP e
+`Host` di loopback) e rispondono `404` sull'edizione server; il listener della rete locale non le espone.
+
+**Email del primo avvio.** La pagina del primo avvio dice in modo esplicito che l'email è solo il nome con
+cui si accede ad Arenile su quel PC: resta nel database locale, non viene inviata a Coste360 né ad altri, e
+può essere anche un indirizzo che non riceve posta.
+
+## Conseguenze
+
+- Positive: la desktop invia email senza toccare l'ambiente di Windows o macOS; un gestore che dimentica la
+  password rientra in un minuto senza perdere dati; nessun nuovo segreto fuori dal portachiavi.
+- Negative: salvare la configurazione interrompe per qualche secondo il server interno (le postazioni in rete
+  locale si ricollegano da sole); il reset via email della sezione 16.2 resta da fare per l'edizione server.
+- Verifiche: test di `DesktopConfig` (le chiavi del profilo non si sovrascrivono, le voci fuori lista sono
+  ignorate, la password non compare in `desktop-config.json` né nei log), test del token di recupero (monouso,
+  scadenza, consumato solo a successo), test HTTP di loopback e `404` sull'edizione server, test del servizio
+  (sessioni chiuse, TOTP disattivato, audit), test Vitest delle pagine.

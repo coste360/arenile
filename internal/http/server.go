@@ -127,6 +127,8 @@ type Deps struct {
 	FiscalBridge *fiscalbridge.Service
 	Desktop      control.Control
 	DesktopUsers desktophttp.UsersCounter
+	// DesktopMail sends the test email of the desktop configuration (ADR 0031).
+	DesktopMail desktophttp.MailTester
 	// PairingsPerMinute overrides the per-IP limit of POST /api/device/v1/pair (default 10).
 	PairingsPerMinute int
 	// DemoPairingsPerHour overrides the per-IP limit of POST
@@ -184,6 +186,11 @@ const (
 	// together (ADR 0027).
 	demoPairingsGlobalPerHour = 300
 	firstRunPath              = "/api/desktop/v1/first-run"
+	// Desktop password recovery (ADR 0031): public, loopback only,
+	// protected by the launcher's one-time token.
+	recoveryPath         = "/api/desktop/v1/password-recovery"
+	recoveryRequestPath  = "/api/desktop/v1/password-recovery/request"
+	recoveryAccountsPath = "/api/desktop/v1/password-recovery/accounts"
 )
 
 // New builds the root handler.
@@ -299,7 +306,7 @@ func New(d Deps) http.Handler {
 		},
 		deviceHandlers: &deviceHandlers{Devices: d.Devices, FiscalBridge: d.FiscalBridge, Log: d.Log},
 		desktopHandlers: &desktopHandlers{
-			Control: d.Desktop, Auth: d.Auth, Users: d.DesktopUsers, Log: d.Log, SecureCookies: d.SecureCookies,
+			Control: d.Desktop, Auth: d.Auth, Users: d.DesktopUsers, Mail: d.DesktopMail, Log: d.Log, SecureCookies: d.SecureCookies,
 		},
 		publicHandlers: &public.Handlers{
 			Establishments: d.Establishments, Online: d.Online, Checkout: d.Checkout,
@@ -374,8 +381,8 @@ func adminAuthenticator(d Deps) middleware.Authenticator {
 }
 
 // desktopGuard protects /api/desktop/ on the desktop edition: loopback
-// only, session cookie, CSRF (first-run is public and checks the setup
-// token). On the server edition there is no guard and the handlers answer
+// only, session cookie, CSRF (first-run and password-recovery are public
+// and check the launcher's one-time tokens). On the server edition there is no guard and the handlers answer
 // 404 not_found, so the API does not reveal desktop-only behaviour.
 func desktopGuard(d Deps, sessionTTL time.Duration) middleware.Middleware {
 	if d.Desktop == nil {
@@ -384,7 +391,7 @@ func desktopGuard(d Deps, sessionTTL time.Duration) middleware.Middleware {
 	return middleware.OnPrefix("/api/desktop/",
 		middleware.LoopbackOnly(),
 		middleware.Authenticate(d.Auth, d.Log),
-		middleware.RequireAuth([]string{firstRunPath}, authPathPrefix),
+		middleware.RequireAuth([]string{firstRunPath, recoveryPath, recoveryRequestPath, recoveryAccountsPath}, authPathPrefix),
 		middleware.CSRF(d.SecureCookies, sessionTTL),
 	)
 }

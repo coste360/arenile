@@ -1,12 +1,12 @@
 {
   "title": "Welcome to Arenile",
-  "description": "Create the owner user to get started: then we will guide you through the establishment setup.",
+  "description": "Create the owner user you will sign in to Arenile with on this computer: then we will guide you through the establishment setup.",
   "fields": {
     "organization": "Company or establishment",
     "organizationHint": "The name on your receipts, for example “Lido Azzurro srl”.",
     "name": "Full name",
     "email": "Email",
-    "emailHint": "You will use it to sign in. Arenile desktop sends no email and does not connect to the internet.",
+    "emailHint": "The email is only used to sign in to Arenile on this computer: it stays here and is not sent to Coste360 or anyone else. It can even be an address you do not use for mail.",
     "password": "Password",
     "passwordHint": "At least 10 characters. Keep it safe: you also need it on the beach club's other devices.",
     "passwordConfirm": "Repeat the password"
