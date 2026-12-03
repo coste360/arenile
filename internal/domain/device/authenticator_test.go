@@ -15,6 +15,11 @@ func (f *fakeAuth) AuthenticateSession(context.Context, string) (*auth.Principal
 	return &auth.Principal{Kind: auth.PrincipalUser}, nil
 }
 
+func (f *fakeAuth) AuthenticateSessionNoTouch(context.Context, string) (*auth.Principal, error) {
+	f.calls = append(f.calls, "session_no_touch")
+	return &auth.Principal{Kind: auth.PrincipalUser}, nil
+}
+
 func (f *fakeAuth) AuthenticateAPIKey(context.Context, string) (*auth.Principal, error) {
 	f.calls = append(f.calls, "api_key")
 	return &auth.Principal{Kind: auth.PrincipalAPIKey}, nil

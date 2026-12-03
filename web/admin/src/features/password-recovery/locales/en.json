@@ -1,0 +1,39 @@
+{
+  "title": "Reset your password",
+  "description": "Choose your user and a new password. You will then go straight into Arenile.",
+  "owner": "Owner",
+  "fields": {
+    "user": "User",
+    "password": "New password",
+    "passwordHint": "At least 10 characters. It also applies to the other devices of the beach. If you had turned on the verification code (2FA), it is turned off: you can turn it on again from your profile.",
+    "passwordConfirm": "Repeat the new password"
+  },
+  "submit": "Save the password and sign in",
+  "submitting": "Saving…",
+  "backToLogin": "Back to sign in",
+  "validation": {
+    "userRequired": "Choose the user whose password you want to reset.",
+    "passwordTooShort": "The password must be at least 10 characters long.",
+    "passwordMismatch": "The two passwords do not match.",
+    "tooLong": "Text too long."
+  },
+  "errors": {
+    "noTokenTitle": "Incomplete link",
+    "noToken": "This page opens from “Forgot your password?” on the sign-in page or from the Arenile menu, item “Reset password…”: the link contains a security code.",
+    "tokenInvalidTitle": "The link is no longer valid",
+    "tokenInvalid": "The link is valid for 15 minutes and only once: it has expired or has already been used. Ask for a new one with “Forgot your password?” on the sign-in page or from the Arenile menu, item “Reset password…”.",
+    "noAccounts": "There are no active users to reset.",
+    "network": "Arenile is not responding: check that the app is open and try again.",
+    "generic": "The password could not be saved. Try again."
+  },
+  "forgot": {
+    "action": "Forgot your password?",
+    "openedTitle": "Recovery page opened",
+    "opened": "The page to reset the password has opened. If you cannot see it, check the windows open on this computer.",
+    "tooSoon": "You have just asked to reset the password: wait a few seconds and try again.",
+    "network": "Arenile is not responding: check that the app is open and try again.",
+    "failed": "The recovery page could not be opened. Try again, or use the Arenile menu, item “Reset password…”.",
+    "lanTitle": "Reset it from the beach computer",
+    "lan": "For security, the password can be reset only from the computer where Arenile is installed: there, open the Arenile menu and choose “Reset password…”."
+  }
+}

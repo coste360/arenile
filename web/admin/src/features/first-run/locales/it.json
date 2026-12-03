@@ -1,12 +1,12 @@
 {
   "title": "Benvenuto in Arenile",
-  "description": "Crea l'utente titolare per iniziare: poi ti guidiamo nella configurazione dello stabilimento.",
+  "description": "Crea l'utente titolare con cui accedere ad Arenile su questo computer: poi ti guidiamo nella configurazione dello stabilimento.",
   "fields": {
     "organization": "Azienda o stabilimento",
     "organizationHint": "Il nome con cui emetti le ricevute, ad esempio «Lido Azzurro srl».",
     "name": "Nome e cognome",
     "email": "Email",
-    "emailHint": "La userai per accedere. Arenile desktop non invia email e non si collega a internet.",
+    "emailHint": "L'email serve solo per accedere ad Arenile su questo computer: resta qui, non viene inviata a Coste360 né a nessun altro. Può essere anche un indirizzo che non usi per la posta.",
     "password": "Password",
     "passwordHint": "Almeno 10 caratteri. Conservala: serve anche per accedere dagli altri dispositivi del lido.",
     "passwordConfirm": "Ripeti la password"

@@ -1,5 +1,14 @@
 import { describe, expect, it, vi } from 'vitest';
-import { ApiProblem, call, createApiClient, readCookie, toApiProblem } from './client';
+import {
+  ApiProblem,
+  BACKGROUND_HEADER,
+  USER_ACTIVITY_WINDOW_MS,
+  call,
+  createApiClient,
+  readCookie,
+  toApiProblem,
+  trackUserActivity,
+} from './client';
 
 function jsonResponse(status: number, body: unknown, type = 'application/json') {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': type } });
@@ -79,5 +88,57 @@ describe('toApiProblem', () => {
     );
     expect(p.type).toBe('rate_limited');
     expect(p.retryAfter).toBe(30);
+  });
+});
+
+describe('automatic sign-out: idle requests are background', () => {
+  it('marks requests sent more than a minute after the last user input', async () => {
+    const seen: (string | null)[] = [];
+    const fetchMock = vi.fn(async (req: Request) => {
+      seen.push(req.headers.get(BACKGROUND_HEADER));
+      return jsonResponse(200, { items: [] });
+    });
+    let now = 1_000_000;
+    let lastInput = now;
+    const client = createApiClient({
+      baseUrl: 'http://x',
+      fetch: fetchMock,
+      lastUserActivity: () => lastInput,
+      now: () => now,
+    });
+    await client.GET('/api/admin/v1/establishments');
+    now += USER_ACTIVITY_WINDOW_MS;
+    await client.GET('/api/admin/v1/establishments');
+    now += 1;
+    await client.GET('/api/admin/v1/establishments');
+    lastInput = now;
+    await client.GET('/api/admin/v1/establishments');
+    expect(seen).toEqual([null, null, '1', null]);
+  });
+
+  it('leaves requests untouched without an activity tracker', async () => {
+    const fetchMock = vi.fn(async (req: Request) => {
+      expect(req.headers.get(BACKGROUND_HEADER)).toBeNull();
+      return jsonResponse(200, { items: [] });
+    });
+    await createApiClient({ baseUrl: 'http://x', fetch: fetchMock }).GET(
+      '/api/admin/v1/establishments',
+    );
+    expect(fetchMock).toHaveBeenCalledOnce();
+  });
+
+  it('tracks pointer, keyboard, wheel and touch input; the page load counts', () => {
+    const target = new EventTarget();
+    let now = 10;
+    const last = trackUserActivity(target as unknown as Document, () => now);
+    expect(last()).toBe(10);
+    for (const type of ['pointerdown', 'keydown', 'wheel', 'touchstart']) {
+      now += 5;
+      target.dispatchEvent(new Event(type));
+      expect(last()).toBe(now);
+    }
+    now += 5;
+    target.dispatchEvent(new Event('mousemove'));
+    expect(last()).toBe(30);
   });
 });

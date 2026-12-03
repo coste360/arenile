@@ -45,13 +45,16 @@ l'editore sia Coste360 SRL e scegli **Ulteriori informazioni → Esegui comunque
   resta attivo nella barra di sistema** (consigliato se usi la rete locale).
 - **Primo avvio**: la pagina **Benvenuto in Arenile** chiede **Azienda o stabilimento**, **Nome e cognome**,
   **Email** e **Password** del proprietario (**Crea l'utente e continua**), poi parte la
-  [configurazione guidata](/gestore/configurazione-guidata/).
+  [configurazione guidata](/gestore/configurazione-guidata/). L'email è solo il nome con cui accedi ad Arenile su
+  quel computer: resta lì, non viene inviata a Coste360 né ad altri e può essere anche un indirizzo che non usi per
+  la posta.
 
 ### Cosa non c'è sull'app desktop
 
 L'app non è raggiungibile da internet, quindi **pagina pubblica** e **pagamenti online** non sono disponibili (le
 loro pagine lo spiegano: *Pagina pubblica non disponibile*, *Incassi solo dalla cassa*). Contanti, POS, bonifici e
-gli altri metodi si registrano dalla [cassa](/gestore/cassa/) come sempre. L'app non invia email.
+gli altri metodi si registrano dalla [cassa](/gestore/cassa/) come sempre. Le email (conferme, promemoria, avvisi)
+partono solo dopo aver impostato la **Posta in uscita** (vedi sotto).
 
 ## Impostazioni e backup
 
@@ -64,6 +67,36 @@ In Configurazione → **App desktop**:
 | **Modalità rete locale** | **Attiva la modalità rete locale** e **Porta** (predefinita 8443). |
 
 Ricordati di **Salva impostazioni**.
+
+### Configurazione: posta in uscita e opzioni avanzate
+
+L'app desktop non legge le variabili d'ambiente del sistema: le voci che sull'edizione server si impostano così
+si trovano nella sezione **Configurazione** della stessa pagina.
+
+| Sezione | Impostazioni |
+| --- | --- |
+| **Posta in uscita** | **Server SMTP** (vuoto = nessuna email), **Sicurezza** (**STARTTLS (consigliato)**, **TLS**, **Nessuna cifratura** solo per un server sulla rete del lido), **Porta** (vuota = 587, oppure 465 con TLS), **Utente**, **Password**, **Mittente** (per esempio `Lido Aurora <prenotazioni@lidoaurora.it>`). I dati sono quelli del tuo provider di posta. |
+| **Avanzate** | **Uscita automatica dopo inattività** (da 15 minuti a 30 giorni, predefinito 7 giorni: utile se il computer della cassa è condiviso), **Dettaglio dei log**, **Codice di verifica obbligatorio per i titolari**, **Webhook verso la rete locale**, **Giorni di conservazione dei tentativi dei webhook**. In genere vanno bene i valori predefiniti. |
+
+**Salva e riavvia** salva e riavvia il server interno: la pagina si ricarica da sola dopo qualche secondo e le
+postazioni in rete locale si ricollegano. Poi **Invia email di prova** (alla tua email o a un altro destinatario)
+verifica che il server di posta accetti l'invio; in caso di errore mostra il motivo. La password è salvata cifrata
+nella cartella dati e non viene più mostrata: lascia il campo vuoto per mantenerla.
+
+### Password dimenticata
+
+<Steps>
+
+1. Nella pagina di accesso scegli **Password dimenticata?** (oppure **Reimposta password…** dal menu dell'icona).
+2. Si apre la pagina **Reimposta la password**: scegli l'utente e scrivi due volte la nuova password.
+3. **Salva la password ed entra**: sei di nuovo nel pannello.
+
+</Steps>
+
+Funziona solo sul computer dove è installata l'app, non da un tablet o da un altro PC in rete locale. Il
+collegamento vale 15 minuti e una sola volta. Le sessioni aperte di quell'utente vengono chiuse e, se era attivo,
+il codice di verifica (2FA) viene disattivato: puoi riattivarlo dal profilo. Chi usa il computer della cassa può
+quindi entrare in Arenile: proteggi l'accesso al computer con una password di sistema.
 
 **Backup disponibili** elenca le copie con **Data**, **Tipo** (**Manuale**, **Giornaliero**, **Alla chiusura**,
 **Prima del ripristino**) e **Dimensione**. **Backup ora** ne crea una subito; i backup automatici più vecchi

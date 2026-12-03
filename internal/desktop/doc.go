@@ -32,14 +32,19 @@
 //     as `arenile serve`, migrations included) -> panel (app window of the
 //     shell build, else browser) on /admin/ or /admin/first-run#token=...
 //     -> tray menu, daily backups, native notification of a new version
-//     (app.WithUpdateNotifier), restore = stop, replace,
-//     start -> exit backup after the stop.
+//     (app.WithUpdateNotifier), restore or new configuration = stop,
+//     (replace), rebuild the config, start -> exit backup after the stop.
 //   - activate.go: the single-instance activation listener (a second
 //     launch brings the running window to the front).
 //   - shell/: the native panel window (webview, macOS menu, downloads).
 //   - runtime.go: Runtime implements control.Control (and
 //     meta.RuntimeProvider): settings with side effects, backups, restore
-//     requests, first-run token, LAN state for /meta.
+//     and configuration restart requests, first-run token, password
+//     recovery token (rate-limited), LAN state for /meta.
+//   - configuration.go: desktop-config.json (ADR 0031: outgoing mail and
+//     advanced options, SMTP password encrypted with the installation key)
+//     and Overrides, the closed list of core variables it may set.
+//   - recovery.go: RecoveryToken, the one-time password recovery token.
 //   - backup.go: Backuper, retention, Scheduler (daily, retried hourly
 //     after a failure, aware of the last daily backup across restarts).
 //   - instance.go, lock_*.go: InstanceLock, instance.json (the running
@@ -49,13 +54,18 @@
 //   - autostart*.go, open.go, icon.go, logfile.go, paths.go,
 //     settings.go, firstrun.go, lan.go: see each type.
 //
-// # Invariants (docs/invariants.md INV-57, INV-59, INV-60)
+// # Invariants (docs/invariants.md INV-57, INV-59, INV-60, INV-107, INV-108)
 //
 //   - The internal server listens on 127.0.0.1 only; the LAN listener is a
 //     separate TLS listener opened only when the operator enables it.
 //   - /api/desktop/v1 is reachable only from loopback (middleware
 //     LoopbackOnly checks the TCP peer, not X-Forwarded-For, and the Host
-//     header against DNS rebinding); first-run needs the one-time token.
+//     header against DNS rebinding); first-run needs the one-time setup
+//     token, password recovery the one-time recovery token, which only
+//     the launcher shows (URL fragment of the page it opens on this PC)
+//     and repeated requests reuse while valid (ADR 0031).
+//   - The configuration saved from the panel never overrides the fixed
+//     profile keys (DesktopConfig).
 //   - No network call to Coste360 or anywhere else except the daily update
 //     check (ADR 0025: on by default, off with the update_check setting;
 //     version, edition and OS/arch in the User-Agent only). Telemetry

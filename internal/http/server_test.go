@@ -243,14 +243,24 @@ func TestHTTP_LoginMeEstablishmentsLogout(t *testing.T) {
 	if resp.StatusCode != 200 {
 		t.Fatalf("login: %d %v", resp.StatusCode, body)
 	}
-	var sessionCookie *http.Cookie
+	var sessionCookie, csrfCookie *http.Cookie
 	for _, ck := range resp.Cookies() {
-		if ck.Name == "arenile_session" {
+		switch ck.Name {
+		case "arenile_session":
 			sessionCookie = ck
+		case "arenile_csrf":
+			csrfCookie = ck
 		}
 	}
-	if sessionCookie == nil || !sessionCookie.HttpOnly || sessionCookie.SameSite != http.SameSiteLaxMode || sessionCookie.MaxAge <= 0 {
+	// Both cookies last as long as the absolute session cap (30 days): the
+	// idle timeout is enforced by the server, not by the cookie.
+	const cookieMaxAge = 30 * 24 * 3600
+	if sessionCookie == nil || !sessionCookie.HttpOnly || sessionCookie.SameSite != http.SameSiteLaxMode ||
+		sessionCookie.MaxAge != cookieMaxAge || !sessionCookie.Expires.IsZero() {
 		t.Fatalf("session cookie attributes: %+v", sessionCookie)
+	}
+	if csrfCookie == nil || csrfCookie.HttpOnly || csrfCookie.MaxAge != cookieMaxAge || !csrfCookie.Expires.IsZero() {
+		t.Fatalf("csrf cookie attributes: %+v", csrfCookie)
 	}
 	if body["principal_type"] != "user" || body["user"].(map[string]any)["email"] != "owner@lido-a.it" {
 		t.Fatalf("me: %v", body)
@@ -300,8 +310,97 @@ func TestHTTP_LoginMeEstablishmentsLogout(t *testing.T) {
 	if resp.StatusCode != 204 {
 		t.Fatalf("logout: %d", resp.StatusCode)
 	}
+	// Logout clears the session cookie and the CSRF cookie bound to it.
+	cleared := map[string]bool{}
+	for _, ck := range resp.Cookies() {
+		if ck.MaxAge < 0 && ck.Value == "" {
+			cleared[ck.Name] = true
+		}
+	}
+	if !cleared["arenile_session"] || !cleared["arenile_csrf"] {
+		t.Fatalf("logout must clear both cookies: %+v", resp.Cookies())
+	}
 	resp, body = c.do(http.MethodGet, "/api/admin/v1/auth/me", nil, nil)
 	assertProblem(t, resp, body, 401, "unauthorized")
+}
+
+// TestHTTP_SessionIdleTimeout_BackgroundRequestsDoNotCount: requests with
+// X-Arenile-Background (the polling of an open panel) authenticate but do
+// not extend the session, which expires after the idle timeout (7 days
+// here); the same requests without the header keep it alive (ADR 0031).
+func TestHTTP_SessionIdleTimeout_BackgroundRequestsDoNotCount(t *testing.T) {
+	e := newEnv(t, storetest.SQLite(t))
+	tests := []struct {
+		name    string
+		headers map[string]string
+		want    int
+	}{
+		{"user requests keep the session", nil, 200},
+		{"background requests let it expire", map[string]string{"X-Arenile-Background": "1"}, 401},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			c := e.client()
+			if resp, body := c.login("owner@lido-a.it", "password-a-123"); resp.StatusCode != 200 {
+				t.Fatal(body)
+			}
+			// One request a day for 6 days, all within the idle timeout.
+			for day := 1; day <= 6; day++ {
+				e.clock.Advance(24 * time.Hour)
+				if resp, body := c.do(http.MethodGet, "/api/admin/v1/auth/me", nil, tt.headers); resp.StatusCode != 200 {
+					t.Fatalf("day %d: %d %v", day, resp.StatusCode, body)
+				}
+			}
+			// Day 8 since the login, 2 days since the last request.
+			e.clock.Advance(48 * time.Hour)
+			if resp, body := c.do(http.MethodGet, "/api/admin/v1/auth/me", nil, nil); resp.StatusCode != tt.want {
+				t.Fatalf("after 8 days: %d %v, want %d", resp.StatusCode, body, tt.want)
+			}
+		})
+	}
+}
+
+// TestHTTP_SSEStream_EndsWhenSessionExpires: the stream is checked again
+// at every heartbeat and ends once its session is no longer valid; being
+// connected does not count as activity.
+func TestHTTP_SSEStream_EndsWhenSessionExpires(t *testing.T) {
+	e := newEnv(t, storetest.SQLite(t))
+	c := e.client()
+	if resp, body := c.login("owner@lido-a.it", "password-a-123"); resp.StatusCode != 200 {
+		t.Fatal(body)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	req, _ := http.NewRequestWithContext(ctx, http.MethodGet, e.srv.URL+"/api/admin/v1/stream?establishment="+e.estA.ID, nil)
+	req.Header.Set("Accept", "text/event-stream")
+	resp, err := c.http.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != 200 {
+		t.Fatalf("stream: %d", resp.StatusCode)
+	}
+	sc := bufio.NewScanner(resp.Body)
+	pings := 0
+	for pings < 2 && sc.Scan() {
+		if sc.Text() == ": ping" {
+			pings++
+		}
+	}
+	if pings < 2 {
+		t.Fatalf("the stream of a valid session must stay open (pings=%d, err=%v)", pings, sc.Err())
+	}
+	// No user request for longer than the idle timeout: the server ends the
+	// stream at the next heartbeat.
+	e.clock.Advance(7*24*time.Hour + time.Minute)
+	for sc.Scan() {
+	}
+	if err := sc.Err(); err != nil {
+		t.Fatalf("the stream must end cleanly after the session expired: %v", err)
+	}
+	resp2, body := c.do(http.MethodGet, "/api/admin/v1/auth/me", nil, nil)
+	assertProblem(t, resp2, body, 401, "unauthorized")
 }
 
 func TestHTTP_CrossTenantDenied(t *testing.T) {

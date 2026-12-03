@@ -9,6 +9,7 @@
  * set carry If-Match (412 version_conflict when stale).
  */
 import {
+  backgroundHeaders,
   call,
   establishmentKeys,
   shouldRetry,
@@ -231,6 +232,8 @@ export function usePrintJobs(establishmentId: string, enabled = true) {
       const page = await call(() =>
         client.GET(`${base}/print-jobs`, {
           params: { path: { establishmentId }, query: { limit: 20 } },
+          // Polled while a job is running: not an activity of the user.
+          headers: backgroundHeaders,
         }),
       );
       return page.items;

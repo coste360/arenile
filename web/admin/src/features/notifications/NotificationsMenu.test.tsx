@@ -46,4 +46,44 @@ describe('NotificationsMenu', () => {
     );
     expect(await screen.findByRole('button', { name: 'Notifiche' })).toBeInTheDocument();
   });
+
+  it('marks the polled requests as background, not the user actions', async () => {
+    const user = userEvent.setup();
+    const { fetchMock } = renderApp(`/e/${EST_ID}/config/test-mode`, {
+      ...baseRoutes('owner'),
+      [`GET ${API}/test-mode`]: () =>
+        json(200, { enabled: false, public_enabled: false, test_bookings_count: 0, version: 1 }),
+      [`GET ${API}/notifications`]: () => json(200, { unread_count: 1, items: [] }),
+      [`POST ${API}/notifications/read-all`]: () => new Response(null, { status: 204 }),
+    });
+    const bell = await screen.findByRole('button', { name: 'Notifiche: 1 da leggere' });
+    // The bell and the test-mode banner poll: they must not keep an
+    // unattended session alive (ADR 0031).
+    for (const path of [`${API}/notifications`, `${API}/test-mode`]) {
+      const polled = callsTo(fetchMock, 'GET', path);
+      expect(polled.length).toBeGreaterThan(0);
+      expect(polled.some((r) => r.headers.get('X-Arenile-Background') === '1')).toBe(true);
+    }
+    expect(
+      callsTo(fetchMock, 'GET', `${API}/notifications`).every(
+        (r) => r.headers.get('X-Arenile-Background') === '1',
+      ),
+    ).toBe(true);
+    // Requests the user starts carry no such header.
+    expect(
+      callsTo(fetchMock, 'GET', '/api/admin/v1/auth/me').every(
+        (r) => !r.headers.has('X-Arenile-Background'),
+      ),
+    ).toBe(true);
+    await user.click(bell);
+    await user.click(await screen.findByRole('button', { name: /letto|lette/i }));
+    await waitFor(() =>
+      expect(callsTo(fetchMock, 'POST', `${API}/notifications/read-all`)).toHaveLength(1),
+    );
+    expect(
+      callsTo(fetchMock, 'POST', `${API}/notifications/read-all`)[0]?.headers.has(
+        'X-Arenile-Background',
+      ),
+    ).toBe(false);
+  });
 });

@@ -1,4 +1,4 @@
-import { createApiClient } from '@arenile/shared/api';
+import { createApiClient, trackUserActivity } from '@arenile/shared/api';
 import { resolveLocale } from '@arenile/shared/i18n';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -14,7 +14,9 @@ async function bootstrap() {
     param: new URLSearchParams(window.location.search).get('lang'),
     browser: navigator.languages,
   });
-  const api = createApiClient();
+  // Requests sent while nobody touches the panel (live-event refetches,
+  // timers) do not count as activity for the automatic sign-out (ADR 0031).
+  const api = createApiClient({ lastUserActivity: trackUserActivity() });
   const queryClient = createQueryClient();
   // The offline snapshot is restored before the first render, so that the
   // route guards find the cached user when the panel starts offline.

@@ -7,12 +7,14 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"maps"
 	"net"
 	"net/http"
 	"net/url"
 	"os"
 	"path/filepath"
 	goruntime "runtime"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -22,6 +24,7 @@ import (
 	"github.com/coste360/arenile/internal/app"
 	"github.com/coste360/arenile/internal/clock"
 	"github.com/coste360/arenile/internal/config"
+	"github.com/coste360/arenile/internal/crypto"
 	"github.com/coste360/arenile/internal/desktop/control"
 	"github.com/coste360/arenile/internal/domain/update"
 	"github.com/coste360/arenile/internal/store"
@@ -50,6 +53,7 @@ const (
 	MenuLAN       = "lan"
 	MenuLANQR     = "lan_qr"
 	MenuRestore   = "restore"
+	MenuRecover   = "reset_password"
 	MenuUpdates   = "check_updates"
 	MenuAbout     = "about"
 	MenuQuit      = "quit"
@@ -192,6 +196,13 @@ type Launcher struct {
 	ui      UI
 	rt      *Runtime
 	cfg     config.Config
+	// base is the loopback base URL (fixed for the life of the launcher:
+	// the port does not change on restarts, so it is read without locks).
+	base string
+	// port and key build cfg again on every restart (configuration changes).
+	port int
+	key  []byte
+	keys *crypto.KeyRing
 
 	mu       sync.Mutex
 	srv      *server
@@ -239,8 +250,8 @@ func (l *Launcher) markUpdateNotified(latest string) bool {
 // notifyPage shows a notification that, when clicked (PageNotifier),
 // opens the panel at page (a path such as PageAbout); "" just shows it.
 func (l *Launcher) notifyPage(message, page string) {
-	if pn, ok := l.ui.(PageNotifier); ok && page != "" && l.cfg.BaseURL != "" {
-		pn.NotifyPage("Arenile", message, l.cfg.BaseURL+page)
+	if pn, ok := l.ui.(PageNotifier); ok && page != "" && l.base != "" {
+		pn.NotifyPage("Arenile", message, l.base+page)
 		return
 	}
 	l.ui.Notify("Arenile", message)
@@ -405,9 +416,22 @@ func (l *Launcher) activateRunning(ctx context.Context) error {
 // them, Safari first) while TLS requests on the LAN listener still get it
 // (middleware.CookieSecure). ARENILE_DEV stays false: no development
 // behaviour ever ships on a desktop install.
-func DesktopConfig(dataDir string, port int, secretKey []byte, updateURL string) (config.Config, error) {
+//
+// overrides are the entries of the configuration edited from the panel
+// (Overrides, ADR 0031): only the keys of the closed list are taken, and
+// the fixed profile keys always win.
+func DesktopConfig(dataDir string, port int, secretKey []byte, updateURL string, overrides map[string]string) (config.Config, error) {
 	addr := net.JoinHostPort("127.0.0.1", strconv.Itoa(port))
-	env := map[string]string{
+	env := map[string]string{}
+	for k, v := range overrides {
+		if _, ok := overrideKeys[k]; ok {
+			env[k] = v
+		}
+	}
+	if _, ok := env[config.EnvLogLevel]; !ok {
+		env[config.EnvLogLevel] = "info"
+	}
+	maps.Copy(env, map[string]string{
 		config.EnvAddr:        addr,
 		config.EnvBaseURL:     "http://" + addr,
 		config.EnvDataDir:     dataDir,
@@ -415,10 +439,9 @@ func DesktopConfig(dataDir string, port int, secretKey []byte, updateURL string)
 		config.EnvAutoMigrate: "true",
 		config.EnvTelemetry:   "false",
 		config.EnvEdition:     config.EditionDesktop,
-		config.EnvLogLevel:    "info",
 		// The update check itself is the update_check setting (ADR 0025).
 		config.EnvUpdateURL: updateURL,
-	}
+	})
 	return config.Parse(func(k string) (string, bool) { v, ok := env[k]; return v, ok })
 }
 
@@ -496,13 +519,19 @@ func (l *Launcher) runLocal(ctx context.Context) error {
 			log.Warn("desktop state not saved", slog.String("error", err.Error()))
 		}
 	}
-	if l.cfg, err = DesktopConfig(l.dataDir, port, key, l.o.UpdateURL); err != nil {
+	l.port, l.key = port, key
+	if l.keys, err = crypto.NewKeyRing(key); err != nil {
+		return fmt.Errorf("desktop: secret key: %w", err)
+	}
+	var configDropped bool
+	if l.cfg, configDropped, err = l.buildConfig(); err != nil {
 		return err
 	}
-	// The update_check setting decides; the environment can only turn it off.
-	l.cfg.UpdateCheck = !l.o.UpdateCheckEnvOff
+	l.base = l.cfg.BaseURL
 
 	deps := RuntimeDeps{
+		Keys:              l.keys,
+		OpenRecovery:      l.openRecovery,
 		DataDir:           l.dataDir,
 		Backuper:          &Backuper{DBPath: l.cfg.SQLitePath(), Clock: l.o.Clock, Log: log},
 		Clock:             l.o.Clock,
@@ -528,6 +557,11 @@ func (l *Launcher) runLocal(ctx context.Context) error {
 	if err := l.start(ctx); err != nil {
 		return err
 	}
+	if configDropped {
+		// The saved configuration (desktop-config.json) was rejected: the
+		// server runs without it, and the operator must know (INV-108).
+		l.notifyConfigurationIgnored()
+	}
 	settings, _ := l.rt.Settings(ctx)
 	if settings.LANEnabled {
 		if err := l.rt.StartLAN(ctx, settings.LANPort); err != nil {
@@ -541,7 +575,7 @@ func (l *Launcher) runLocal(ctx context.Context) error {
 		log.Warn("desktop browser not opened", slog.String("error", err.Error()))
 	}
 	if l.o.OnReady != nil {
-		l.o.OnReady(StartInfo{DataDir: l.dataDir, BaseURL: l.cfg.BaseURL, OpenURL: l.panelURL(), Runtime: l.rt})
+		l.o.OnReady(StartInfo{DataDir: l.dataDir, BaseURL: l.base, OpenURL: l.panelURL(), Runtime: l.rt})
 	}
 
 	bgCtx, stopBg := context.WithCancel(ctx)
@@ -571,6 +605,75 @@ func (l *Launcher) runLocal(ctx context.Context) error {
 	fatal := l.fatal
 	l.mu.Unlock()
 	return errors.Join(fatal, uiErr)
+}
+
+// buildConfig is the core configuration of this start: the fixed profile
+// plus the configuration saved from the panel (ADR 0031). A configuration
+// file that cannot be read or applied is logged and ignored, so a damaged
+// file never keeps the app from starting (the panel can save it again);
+// dropped reports that case, so the caller does not present the saved
+// configuration as applied.
+func (l *Launcher) buildConfig() (cfg config.Config, dropped bool, err error) {
+	var overrides map[string]string
+	saved, err := LoadConfiguration(l.dataDir)
+	if err == nil {
+		overrides, err = Overrides(saved, l.keys)
+	}
+	if err != nil {
+		l.log.Warn("desktop configuration ignored", slog.String("error", err.Error()))
+		overrides, dropped = nil, true
+	}
+	cfg, err = DesktopConfig(l.dataDir, l.port, l.key, l.o.UpdateURL, overrides)
+	if err != nil && overrides != nil {
+		l.log.Warn("desktop configuration rejected by the core, ignored", slog.String("error", redactConfigError(err)))
+		dropped = true
+		cfg, err = DesktopConfig(l.dataDir, l.port, l.key, l.o.UpdateURL, nil)
+	}
+	if err != nil {
+		return config.Config{}, dropped, err
+	}
+	// The update_check setting decides; the environment can only turn it off.
+	cfg.UpdateCheck = !l.o.UpdateCheckEnvOff
+	return cfg, dropped, nil
+}
+
+// redactConfigError keeps only the names of the rejected variables: a
+// config.Parse message never echoes values today, but the SMTP URL carries
+// the password, so nothing else is logged.
+func redactConfigError(err error) string {
+	var names []string
+	for k := range overrideKeys {
+		if strings.Contains(err.Error(), k) {
+			names = append(names, k)
+		}
+	}
+	if len(names) == 0 {
+		return "invalid configuration"
+	}
+	slices.Sort(names)
+	return "invalid: " + strings.Join(names, ", ")
+}
+
+// openRecovery implements RuntimeDeps.OpenRecovery: the recovery page in
+// the app window (or the browser), with the token in the fragment.
+func (l *Launcher) openRecovery(token string) error {
+	return l.ui.OpenURL(l.base + PageRecover + "#token=" + token)
+}
+
+// requestRecovery is "Reimposta password…" of the tray menu: a local
+// action of who sits at the PC, so the rate limit of the HTTP request does
+// not apply.
+func (l *Launcher) requestRecovery() {
+	if err := l.rt.OpenPasswordRecovery(); err != nil {
+		l.log.Warn("desktop password recovery not opened", slog.String("error", err.Error()))
+	}
+}
+
+// notifyConfigurationIgnored tells that the server runs without the saved
+// configuration (unreadable, or rejected by the core) and opens the
+// desktop settings, where it can be saved again.
+func (l *Launcher) notifyConfigurationIgnored() {
+	l.notifyPage(T("notify.configuration_ignored"), PageDesktop)
 }
 
 // server is one running app instance.
@@ -624,7 +727,7 @@ func (l *Launcher) start(ctx context.Context) error {
 			return err
 		}
 		l.rt.SetSetupToken(tok)
-		setupURL = l.cfg.BaseURL + "/admin/first-run#token=" + tok.Value()
+		setupURL = l.base + "/admin/first-run#token=" + tok.Value()
 	} else {
 		l.rt.SetSetupToken(nil)
 	}
@@ -632,7 +735,7 @@ func (l *Launcher) start(ctx context.Context) error {
 	l.srv, l.setupURL = s, setupURL
 	l.mu.Unlock()
 	l.writeInstanceInfo()
-	l.log.Info("arenile desktop ready", slog.String("url", l.cfg.BaseURL+"/admin/"), slog.Bool("first_run", !hasUsers))
+	l.log.Info("arenile desktop ready", slog.String("url", l.base+"/admin/"), slog.Bool("first_run", !hasUsers))
 	return nil
 }
 
@@ -643,11 +746,11 @@ func (l *Launcher) panelURL() string {
 	if l.setupURL != "" {
 		return l.setupURL
 	}
-	return l.cfg.BaseURL + "/admin/"
+	return l.base + "/admin/"
 }
 
 func (l *Launcher) writeInstanceInfo() {
-	info := InstanceInfo{PID: os.Getpid(), BaseURL: l.cfg.BaseURL, OpenURL: l.panelURL()}
+	info := InstanceInfo{PID: os.Getpid(), BaseURL: l.base, OpenURL: l.panelURL()}
 	if l.activate != nil {
 		info.ActivateAddr, info.ActivateToken = l.activate.Addr(), l.activate.Token()
 	}
@@ -686,8 +789,8 @@ func (l *Launcher) supervise(ctx context.Context) {
 		select {
 		case <-ctx.Done():
 			return
-		case name := <-l.rt.Restarts():
-			if err := l.restore(ctx, name); err != nil {
+		case req := <-l.rt.Restarts():
+			if err := l.restart(ctx, req); err != nil {
 				l.fail(err)
 				return
 			}
@@ -714,11 +817,18 @@ func (l *Launcher) fail(err error) {
 	l.ui.Quit()
 }
 
-// restore stops the server, restores the backup and starts it again. A
-// failed restore keeps the current database (the server restarts on it);
-// only a failed restart is fatal.
-func (l *Launcher) restore(ctx context.Context, name string) error {
-	l.log.Info("arenile desktop: restoring", slog.String("name", name))
+// restart stops the server, restores the backup when the request names
+// one, rebuilds the core configuration (desktop-config.json may have
+// changed) and starts it again, LAN listener included. A failed restore
+// keeps the current database (the server restarts on it); only a failed
+// restart is fatal.
+func (l *Launcher) restart(ctx context.Context, req Restart) error {
+	name := req.Backup
+	if name != "" {
+		l.log.Info("arenile desktop: restoring", slog.String("name", name))
+	} else {
+		l.log.Info("arenile desktop: restarting with the new configuration")
+	}
 	settings, _ := l.rt.Settings(ctx)
 	_ = l.rt.StopLAN(ctx)
 	if s := l.current(); s != nil {
@@ -726,7 +836,15 @@ func (l *Launcher) restore(ctx context.Context, name string) error {
 			l.log.Warn("desktop server stop", slog.String("error", err.Error()))
 		}
 	}
-	restoreErr := l.rt.RestoreNamed(context.WithoutCancel(ctx), name)
+	var restoreErr error
+	if name != "" {
+		restoreErr = l.rt.RestoreNamed(context.WithoutCancel(ctx), name)
+	}
+	cfg, dropped, err := l.buildConfig()
+	if err != nil {
+		return err
+	}
+	l.cfg = cfg // read only by start, on this goroutine
 	if err := l.start(context.WithoutCancel(ctx)); err != nil {
 		return err
 	}
@@ -735,12 +853,20 @@ func (l *Launcher) restore(ctx context.Context, name string) error {
 			l.log.Warn("desktop LAN mode not restarted", slog.String("error", err.Error()))
 		}
 	}
-	if restoreErr != nil {
+	if dropped {
+		l.notifyConfigurationIgnored()
+	}
+	switch {
+	case name == "" && dropped:
+		// Already notified: never report a dropped configuration as applied.
+	case name == "":
+		l.ui.Notify("Arenile", T("notify.configuration_applied"))
+	case restoreErr != nil:
 		l.log.Error("desktop restore failed", slog.String("error", restoreErr.Error()))
 		l.ui.Notify("Arenile", T("notify.restore_fail"))
-		return nil
+	default:
+		l.ui.Notify("Arenile", T("notify.restore_ok"))
 	}
-	l.ui.Notify("Arenile", T("notify.restore_ok"))
 	return nil
 }
 
@@ -797,13 +923,14 @@ func (l *Launcher) menu() []MenuItem {
 		}, MenuItem{
 			// Always present (disabled while off): the tray keeps the item order.
 			ID: MenuLANQR, Label: T("menu.lan_qr"), Disabled: !s.LANEnabled,
-			OnClick: func() { _ = l.ui.OpenURL(l.cfg.BaseURL + PageLAN) },
+			OnClick: func() { _ = l.ui.OpenURL(l.base + PageLAN) },
 		})
 	}
 	items = append(items,
-		MenuItem{ID: MenuRestore, Label: T("menu.restore"), OnClick: func() { _ = l.ui.OpenURL(l.cfg.BaseURL + PageDesktop) }},
+		MenuItem{ID: MenuRestore, Label: T("menu.restore"), OnClick: func() { _ = l.ui.OpenURL(l.base + PageDesktop) }},
+		MenuItem{ID: MenuRecover, Label: T("menu.reset_password"), OnClick: func() { go l.requestRecovery() }},
 		MenuItem{ID: MenuUpdates, Label: T("menu.check_updates"), OnClick: func() { go l.checkUpdatesNow() }},
-		MenuItem{ID: MenuAbout, Label: T("menu.about"), OnClick: func() { _ = l.ui.OpenURL(l.cfg.BaseURL + PageAbout) }},
+		MenuItem{ID: MenuAbout, Label: T("menu.about"), OnClick: func() { _ = l.ui.OpenURL(l.base + PageAbout) }},
 		MenuItem{ID: MenuQuit, Label: T("menu.quit"), OnClick: l.ui.Quit},
 	)
 	return items

@@ -68,7 +68,10 @@
   "validation": {
     "backupDir": "Indiquez le dossier des sauvegardes.",
     "retention": "Saisissez un nombre de 1 à 365.",
-    "port": "Saisissez un port de 1024 à 65535."
+    "port": "Saisissez un port de 1024 à 65535.",
+    "mailPort": "Saisissez un port de 1 à 65535, ou laissez vide.",
+    "retentionDays": "Saisissez un nombre de 1 à 365, ou laissez vide.",
+    "tooLong": "Texte trop long."
   },
   "online": {
     "publicPage": {
@@ -91,5 +94,86 @@
       "step4": "Démarrez Arenile sur le serveur et activez-y la page publique et les paiements en ligne.",
       "noSync": "L'application de bureau et l'instance en ligne ne se synchronisent pas : après le passage, travaillez uniquement sur l'instance en ligne (vous pouvez connecter cette application en mode distant)."
     }
+  },
+  "configuration": {
+    "title": "Configuration",
+    "save": "Enregistrer et redémarrer",
+    "saveFailed": "Configuration non enregistrée",
+    "restartNote": "À l'enregistrement, le serveur interne d'Arenile redémarre pendant quelques secondes : les appareils du réseau local se reconnectent d'eux-mêmes."
+  },
+  "mail": {
+    "title": "Courrier sortant",
+    "description": "Le serveur de messagerie avec lequel Arenile envoie les e-mails aux clients (confirmations, rappels) et les avis au personnel. Sans serveur de messagerie, ces e-mails ne partent pas. Vous trouverez les informations dans les réglages de votre fournisseur de messagerie.",
+    "host": "Serveur SMTP",
+    "hostHint": "Laissez vide pour n'envoyer aucun e-mail.",
+    "hostPlaceholder": "smtp.exemple.fr",
+    "security": "Sécurité",
+    "securities": {
+      "starttls": "STARTTLS (recommandé)",
+      "tls": "TLS",
+      "none": "Aucun chiffrement"
+    },
+    "port": "Port",
+    "portHint": "Vide = {{port}}, le port par défaut pour la sécurité choisie.",
+    "noneWarningTitle": "Connexion non chiffrée",
+    "noneWarning": "Le mot de passe et les e-mails circulent en clair. Utilisez-la uniquement pour un serveur de messagerie du réseau de la plage qui ne propose pas de chiffrement.",
+    "username": "Utilisateur",
+    "password": "Mot de passe",
+    "passwordSaved": "Enregistré",
+    "passwordKeepHint": "Laissez vide pour conserver le mot de passe enregistré.",
+    "passwordRemove": "Supprimer le mot de passe",
+    "passwordWillBeRemoved": "Le mot de passe enregistré sera supprimé à l'enregistrement.",
+    "passwordKeep": "Le conserver",
+    "from": "Expéditeur",
+    "fromHint": "Nom et adresse que voient les clients. Vide = l'utilisateur, s'il s'agit d'une adresse e-mail.",
+    "fromPlaceholder": "Lido Aurora <reservations@lidoaurora.fr>",
+    "test": {
+      "to": "Destinataire du test",
+      "send": "Envoyer un e-mail de test",
+      "hint": "Le test utilise la configuration enregistrée : si vous avez modifié les champs, enregistrez d'abord. Vide = votre e-mail.",
+      "sentTo": "E-mail de test envoyé à {{to}}. Vérifiez la boîte de réception (et les courriers indésirables).",
+      "sent": "E-mail de test envoyé. Vérifiez la boîte de réception (et les courriers indésirables).",
+      "notConfiguredTitle": "Courrier sortant non configuré",
+      "notConfigured": "Saisissez le serveur SMTP, enregistrez puis, après le redémarrage, réessayez.",
+      "failedTitle": "Échec de l'envoi",
+      "failedUnknown": "Le serveur de messagerie n'a pas accepté l'e-mail."
+    }
+  },
+  "advanced": {
+    "title": "Avancé",
+    "description": "Options pour la personne qui gère l'installation. Les valeurs par défaut conviennent en général.",
+    "logLevel": "Niveau de détail des journaux",
+    "logLevelHint": "Ce qu'Arenile écrit dans les fichiers journaux. Augmentez-le seulement si l'assistance vous le demande.",
+    "logLevelDefault": "Par défaut (normal)",
+    "logLevels": {
+      "debug": "Détaillé (debug)",
+      "info": "Normal (info)",
+      "warn": "Avertissements seulement (warn)",
+      "error": "Erreurs seulement (error)"
+    },
+    "requireTotp": "Code de vérification obligatoire pour les titulaires",
+    "requireTotpHint": "Les titulaires doivent activer la connexion avec un code de vérification (2FA). Par défaut : désactivé.",
+    "webhooksPrivate": "Webhooks vers le réseau local",
+    "webhooksPrivateHint": "Permet aux webhooks sortants d'atteindre des adresses du réseau de la plage. Par défaut : désactivé.",
+    "retentionDays": "Jours de conservation des tentatives de webhook",
+    "retentionDaysHint": "De 1 à 365. Vide = {{days}} jours.",
+    "idleTimeout": "Déconnexion automatique après inactivité",
+    "idleTimeoutHint": "Après ce délai sans activité, le panneau redemande le mot de passe, à tous les utilisateurs et aussi depuis le réseau local. Utile si l'ordinateur de la caisse est partagé. L'application mobile ne change pas.",
+    "idleTimeoutDefault": "Par défaut (7 jours)",
+    "idleTimeouts": {
+      "15m": "15 minutes",
+      "1h": "1 heure",
+      "8h": "8 heures (un service)",
+      "24h": "1 jour",
+      "168h": "7 jours",
+      "720h": "30 jours"
+    }
+  },
+  "restart": {
+    "title": "Redémarrage du serveur interne…",
+    "description": "Arenile applique la nouvelle configuration : la page se rechargera d'elle-même dans quelques secondes.",
+    "timeoutTitle": "Le serveur interne ne répond pas",
+    "timeout": "Arenile n'est pas revenu dans la minute. Essayez de recharger la page ; si cela ne suffit pas, quittez Arenile depuis le menu et rouvrez-le.",
+    "reload": "Recharger la page"
   }
 }

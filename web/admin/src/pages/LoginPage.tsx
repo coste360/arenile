@@ -13,6 +13,7 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { OfflineIndicator } from '../components/OfflineIndicator';
+import { ForgotPassword } from '../features/password-recovery/ForgotPassword';
 import { loginSchema, type LoginValues } from './login.schema';
 import { loginErrorKey } from './loginErrors';
 
@@ -109,6 +110,7 @@ export function LoginPage({ onSuccess }: LoginPageProps) {
                   {login.isPending && <Spinner />}
                   {login.isPending ? t('auth.submitting') : t('auth.submit')}
                 </Button>
+                <ForgotPassword />
               </form>
             </Form>
           </CardContent>

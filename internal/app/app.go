@@ -128,6 +128,8 @@ type App struct {
 	registry *Registry
 	runner   *jobs.Runner
 	handler  http.Handler
+	// mailTransport is the email transport of notify (desktop test email).
+	mailTransport notify.Transport
 
 	Auth           *auth.Service
 	Establishments *establishment.Service
@@ -280,7 +282,9 @@ func (a *App) wire() error {
 	c := a.opts.clock
 	x := a.opts.ext
 	aw := audit.NewWriter(c)
-	authSvc, err := auth.NewService(a.db, c, a.keys, aw, a.log, auth.Options{RequireTOTPForOwners: a.cfg.RequireTOTPForOwners})
+	authSvc, err := auth.NewService(a.db, c, a.keys, aw, a.log, auth.Options{
+		RequireTOTPForOwners: a.cfg.RequireTOTPForOwners, SessionTTL: a.cfg.SessionIdleTimeout,
+	})
 	if err != nil {
 		return err
 	}
@@ -347,7 +351,7 @@ func (a *App) wire() error {
 		Payments: a.Payments, Cash: a.Cash, Fiscal: a.Fiscal,
 		Online: a.Online, Checkout: a.Checkout, Notify: a.Notify, Gateway: a.Gateway,
 		Meta: a.Meta, Devices: a.Devices, FiscalBridge: a.FiscalBridge,
-		Desktop: a.opts.desktop, DesktopUsers: usersCounter{db: a.db},
+		Desktop: a.opts.desktop, DesktopUsers: usersCounter{db: a.db}, DesktopMail: a.desktopMail(),
 		Reports: a.Reports, APIKeys: a.APIKeys, Webhooks: a.Webhooks,
 		Rollover: a.Rollover, Renewals: a.Renewals, Waitlist: a.Waitlist, Credits: a.Credits,
 		TestMode:       a.TestMode,

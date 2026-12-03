@@ -22,11 +22,18 @@ const (
 	SessionCookie = "arenile_session"
 	CSRFCookie    = "arenile_csrf"
 	CSRFHeader    = "X-CSRF-Token"
+	// BackgroundHeader marks a request made by the panel without a user
+	// action (polling): it authenticates but does not count as activity for
+	// the idle timeout of the session (ADR 0031).
+	BackgroundHeader = "X-Arenile-Background"
 )
 
 // Authenticator resolves credentials to principals.
 type Authenticator interface {
 	AuthenticateSession(ctx context.Context, token string) (*auth.Principal, error)
+	// AuthenticateSessionNoTouch validates like AuthenticateSession without
+	// sliding the session expiry.
+	AuthenticateSessionNoTouch(ctx context.Context, token string) (*auth.Principal, error)
 	AuthenticateAPIKey(ctx context.Context, key string) (*auth.Principal, error)
 }
 
@@ -41,9 +48,18 @@ func infoHTTPS(r *http.Request) bool { return reqctx.From(r.Context()).HTTPS }
 // in clear on the lido Wi-Fi.
 func CookieSecure(r *http.Request, configured bool) bool { return configured || infoHTTPS(r) }
 
+// IsBackground reports whether r was not started by a user action: it
+// carries BackgroundHeader (polling) or asks for an event stream
+// (EventSource cannot set headers, and reconnects by itself). Such a
+// request never extends the idle lifetime of the session.
+func IsBackground(r *http.Request) bool {
+	return r.Header.Get(BackgroundHeader) != "" || strings.Contains(r.Header.Get("Accept"), "text/event-stream")
+}
+
 // Authenticate puts the principal (from a Bearer API key or the session
 // cookie) in the context. An invalid Bearer key is rejected; an invalid or
-// expired cookie is ignored (the request continues unauthenticated).
+// expired cookie is ignored (the request continues unauthenticated). A
+// background request (IsBackground) does not slide the session expiry.
 func Authenticate(a Authenticator, log *slog.Logger) Middleware {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -69,7 +85,11 @@ func Authenticate(a Authenticator, log *slog.Logger) Middleware {
 				return
 			}
 			if c, err := r.Cookie(SessionCookie); err == nil && c.Value != "" {
-				p, err := a.AuthenticateSession(ctx, c.Value)
+				authenticate := a.AuthenticateSession
+				if IsBackground(r) {
+					authenticate = a.AuthenticateSessionNoTouch
+				}
+				p, err := authenticate(ctx, c.Value)
 				switch {
 				case err == nil:
 					info.AuthMethod = reqctx.AuthCookie

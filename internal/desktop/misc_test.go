@@ -171,7 +171,7 @@ func TestTrayIcon_PNGAndICO(t *testing.T) {
 
 func TestDesktopConfig_LoopbackProfile(t *testing.T) {
 	dir := t.TempDir()
-	cfg, err := DesktopConfig(dir, 51234, bytes.Repeat([]byte{7}, 32), "")
+	cfg, err := DesktopConfig(dir, 51234, bytes.Repeat([]byte{7}, 32), "", nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -187,7 +187,7 @@ func TestDesktopConfig_LoopbackProfile(t *testing.T) {
 	}
 	t.Setenv("DATABASE_URL", "postgres://elsewhere")
 	t.Setenv("ARENILE_TELEMETRY", "true")
-	cfg2, _ := DesktopConfig(dir, 1, bytes.Repeat([]byte{7}, 32), "")
+	cfg2, _ := DesktopConfig(dir, 1, bytes.Repeat([]byte{7}, 32), "", nil)
 	if cfg2.UsesPostgres() || cfg2.Telemetry {
 		t.Fatal("the process environment must not change the desktop configuration")
 	}

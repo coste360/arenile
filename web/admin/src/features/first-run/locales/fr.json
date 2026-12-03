@@ -1,12 +1,12 @@
 {
   "title": "Bienvenue dans Arenile",
-  "description": "Créez l'utilisateur propriétaire pour commencer : nous vous guiderons ensuite dans la configuration de l'établissement.",
+  "description": "Créez l'utilisateur propriétaire avec lequel vous vous connecterez à Arenile sur cet ordinateur : nous vous guiderons ensuite dans la configuration de l'établissement.",
   "fields": {
     "organization": "Société ou établissement",
     "organizationHint": "Le nom de vos reçus, par exemple « Lido Azzurro srl ».",
     "name": "Prénom et nom",
     "email": "E-mail",
-    "emailHint": "Vous l'utiliserez pour vous connecter. Arenile desktop n'envoie pas d'e-mails et ne se connecte pas à internet.",
+    "emailHint": "L'e-mail sert uniquement à vous connecter à Arenile sur cet ordinateur : il reste ici et n'est envoyé ni à Coste360 ni à personne d'autre. Il peut même s'agir d'une adresse que vous n'utilisez pas pour le courrier.",
     "password": "Mot de passe",
     "passwordHint": "Au moins 10 caractères. Conservez-le : il sert aussi sur les autres appareils de l'établissement.",
     "passwordConfirm": "Répétez le mot de passe"

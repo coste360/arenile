@@ -18,6 +18,11 @@ info:
       operazioni della coda offline (check-in, rilasci, blocchi, note, incassi; spec 21.2, 29.2);
     - le richieste del pannello autenticate via cookie che modificano dati
       devono inviare l'header `X-CSRF-Token` uguale al cookie `arenile_csrf`;
+    - le richieste che il pannello fa da solo, senza un'azione dell'utente (aggiornamenti
+      periodici di notifiche e stati), inviano l'header `X-Arenile-Background: 1`: sono
+      autenticate come le altre ma non contano come attività per l'uscita automatica
+      (`ARENILE_SESSION_IDLE_TIMEOUT`); vale lo stesso per il flusso di eventi in tempo reale,
+      che si chiude quando la sessione scade;
     - date di calendario `YYYY-MM-DD`, istanti RFC 3339 UTC.
   license:
     name: Business Source License 1.1
@@ -9572,6 +9577,202 @@ paths:
         "501":
           $ref: "#/components/responses/NotImplemented"
 
+  /api/desktop/v1/password-recovery/request:
+    post:
+      operationId: requestDesktopPasswordRecovery
+      tags: [desktop]
+      summary: Apre la pagina di reimpostazione della password nella finestra dell'app (password dimenticata)
+      description: >-
+        ADR 0031. Solo edizione desktop e solo da loopback (`404 not_found` sull'edizione server, `403
+        loopback_required` da un'altra macchina, quindi mai dalla rete locale). Non autenticato e senza corpo:
+        il launcher genera un token monouso (valido 15 minuti, uno solo alla volta) e apre
+        `/admin/recover#token=...` nella finestra dell'app (o nel browser predefinito), così il token non passa
+        mai dalla pagina che ha fatto la richiesta. Una pagina web estranea che chiamasse questo indirizzo
+        otterrebbe solo l'apertura della pagina sullo schermo del PC. Limitata a una richiesta ogni 5 secondi
+        (`429 rate_limited`). La stessa azione è nel menu dell'app (*Reimposta password…*).
+      security: []
+      responses:
+        "202":
+          description: Pagina di reimpostazione aperta sul PC
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "501":
+          $ref: "#/components/responses/NotImplemented"
+
+  /api/desktop/v1/password-recovery/accounts:
+    post:
+      operationId: listDesktopRecoveryAccounts
+      tags: [desktop]
+      summary: Utenti attivi di questa installazione, per scegliere quale reimpostare
+      description: >-
+        ADR 0031. Solo edizione desktop, da loopback, con il token monouso nel corpo (mai nella query string).
+        Non consuma il token. `403 recovery_token_invalid` se il token manca, è sbagliato, scaduto o già usato.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DesktopRecoveryToken"
+      responses:
+        "200":
+          description: Utenti attivi, prima i titolari, poi per nome
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DesktopRecoveryAccountList"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "501":
+          $ref: "#/components/responses/NotImplemented"
+
+  /api/desktop/v1/password-recovery:
+    post:
+      operationId: completeDesktopPasswordRecovery
+      tags: [desktop]
+      summary: Reimposta la password di un utente ed esegue l'accesso
+      description: >-
+        ADR 0031. Solo edizione desktop, da loopback, con il token monouso. In una transazione: nuova password
+        (Argon2id), autenticazione a due fattori disattivata per quell'utente (il telefono può essere perso
+        insieme alla password; si riattiva dal profilo), tutte le sessioni dell'utente chiuse, voce
+        `user.password_recovered` nel registro delle attività. Il token si consuma solo se l'operazione riesce
+        (una password troppo corta non brucia il collegamento). Poi esegue l'accesso come `login` (cookie di
+        sessione e CSRF). Se `ARENILE_REQUIRE_TOTP_FOR_OWNERS` è attivo, un titolare dovrà configurare di nuovo
+        il secondo fattore come al primo accesso.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DesktopPasswordRecoveryRequest"
+      responses:
+        "200":
+          description: Password reimpostata e accesso effettuato
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Me"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "501":
+          $ref: "#/components/responses/NotImplemented"
+
+  /api/desktop/v1/configuration:
+    get:
+      operationId: getDesktopConfiguration
+      tags: [desktop]
+      summary: Configurazione del server interno (posta in uscita e opzioni avanzate)
+      description: >-
+        ADR 0031. Solo edizione desktop, da loopback, utente owner. È l'equivalente delle variabili d'ambiente
+        dell'edizione server, limitato alle voci che hanno senso sul PC del lido. La password SMTP non viene mai
+        restituita (`mail.password_set`). Un campo assente vuol dire valore predefinito.
+      security:
+        - cookieAuth: []
+      responses:
+        "200":
+          description: Configurazione
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DesktopConfiguration"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "501":
+          $ref: "#/components/responses/NotImplemented"
+    put:
+      operationId: updateDesktopConfiguration
+      tags: [desktop]
+      summary: Salva la configurazione e riavvia il server interno
+      description: >-
+        ADR 0031. Solo edizione desktop, da loopback, utente owner. Valida i valori come farebbe l'edizione
+        server con le variabili d'ambiente (`400 validation_failed` con i campi), li salva in
+        `<cartella dati>/desktop-config.json` (password SMTP cifrata con la chiave segreta dell'installazione) e
+        riavvia il server interno, come un ripristino: il pannello attende qualche secondo e si ricarica.
+        `mail.password` assente mantiene la password salvata, stringa vuota la cancella. `mail.host` vuoto o
+        assente disattiva l'invio delle email.
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: "#/components/parameters/CSRFToken"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DesktopConfigurationUpdate"
+      responses:
+        "202":
+          description: Configurazione salvata, riavvio del server interno in corso
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DesktopConfiguration"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "501":
+          $ref: "#/components/responses/NotImplemented"
+
+  /api/desktop/v1/configuration/mail-test:
+    post:
+      operationId: sendDesktopTestEmail
+      tags: [desktop]
+      summary: Invia un'email di prova con la configurazione in uso
+      description: >-
+        ADR 0031. Solo edizione desktop, da loopback, utente owner. Usa la configurazione del server in
+        esecuzione (quella salvata, dopo il riavvio). Destinatario: `to` oppure l'email dell'utente. `409
+        mail_not_configured` se la posta in uscita non è configurata; `422 mail_test_failed` se il server SMTP
+        rifiuta o non risponde, con il motivo in `detail` (mai la password).
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: "#/components/parameters/CSRFToken"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DesktopMailTestRequest"
+      responses:
+        "204":
+          description: Email di prova consegnata al server SMTP
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntity"
+        "501":
+          $ref: "#/components/responses/NotImplemented"
+
   # ---- M5 part B: season rollover, renewals, waitlist, customer credits ----
   /api/admin/v1/establishments/{establishmentId}/seasons/{seasonId}/rollover:
     post:
@@ -13835,6 +14036,19 @@ components:
         dati: deve coincidere con il valore del cookie `arenile_csrf`.
       schema:
         type: string
+    BackgroundRequest:
+      name: X-Arenile-Background
+      in: header
+      required: false
+      description: |
+        Accettato su ogni operazione di `/api/admin/v1` e `/api/desktop/v1`
+        autenticata via cookie. Se presente (valore `1`), la richiesta non
+        conta come attività dell'utente: la sessione non viene prolungata e
+        scade dopo `ARENILE_SESSION_IDLE_TIMEOUT` dall'ultima richiesta senza
+        questo header. Lo invia il pannello per gli aggiornamenti periodici.
+      schema:
+        type: string
+        enum: ["1"]
     EstablishmentID:
       name: establishmentId
       in: path
@@ -14363,6 +14577,9 @@ components:
         - loopback_required
         - setup_token_invalid
         - setup_completed
+        - recovery_token_invalid
+        - mail_not_configured
+        - mail_test_failed
         - renewal_expired
         - waitlist_offer_expired
         - waitlist_disabled
@@ -23996,6 +24213,157 @@ components:
             Alla chiusura della finestra l'app resta attiva nella barra di sistema invece di chiudersi
             (Windows; default falso). Su macOS la finestra si nasconde sempre e l'app resta nella barra dei
             menu finché non si sceglie Esci. Se omesso nella richiesta resta il valore attuale.
+    DesktopRecoveryToken:
+      type: object
+      required: [token]
+      properties:
+        token:
+          type: string
+          minLength: 32
+          maxLength: 128
+          description: Token monouso letto dal frammento `#token=` della pagina.
+    DesktopRecoveryAccount:
+      type: object
+      required: [id, email, name, owner]
+      properties:
+        id:
+          type: string
+        email:
+          type: string
+        name:
+          type: string
+        owner:
+          type: boolean
+          description: Vero se l'utente è titolare di almeno un'organizzazione.
+    DesktopRecoveryAccountList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/DesktopRecoveryAccount"
+    DesktopPasswordRecoveryRequest:
+      type: object
+      required: [token, user_id, password]
+      properties:
+        token:
+          type: string
+          minLength: 32
+          maxLength: 128
+        user_id:
+          type: string
+        password:
+          type: string
+          minLength: 10
+          maxLength: 256
+    DesktopMailSecurity:
+      type: string
+      enum: [starttls, tls, none]
+      description: >-
+        `starttls` (porta 587, consigliato), `tls` (TLS implicito, porta 465), `none` (nessuna cifratura: solo per
+        un relay sulla rete locale che non offre TLS).
+    DesktopMailConfiguration:
+      type: object
+      required: [security, password_set]
+      properties:
+        host:
+          type: string
+          maxLength: 253
+          description: Server SMTP. Vuoto = invio delle email disattivato.
+        port:
+          type: integer
+          minimum: 1
+          maximum: 65535
+          description: Assente = 587 con `starttls` e `none`, 465 con `tls`.
+        security:
+          $ref: "#/components/schemas/DesktopMailSecurity"
+        username:
+          type: string
+          maxLength: 256
+        password_set:
+          type: boolean
+          description: Vero se è salvata una password (che non viene mai restituita).
+        from:
+          type: string
+          maxLength: 320
+          description: Mittente (`Lido Aurora <prenotazioni@lidoaurora.it>`). Assente = l'utente SMTP se è un indirizzo email.
+    DesktopMailConfigurationUpdate:
+      type: object
+      required: [security]
+      properties:
+        host:
+          type: string
+          maxLength: 253
+        port:
+          type: integer
+          minimum: 1
+          maximum: 65535
+        security:
+          $ref: "#/components/schemas/DesktopMailSecurity"
+        username:
+          type: string
+          maxLength: 256
+        password:
+          type: string
+          maxLength: 256
+          description: Assente = mantiene la password salvata; stringa vuota = la cancella.
+        from:
+          type: string
+          maxLength: 320
+    DesktopAdvancedConfiguration:
+      type: object
+      description: >-
+        Variabili d'ambiente dell'edizione server utili anche sul PC (ADR 0031). Un campo assente usa il valore
+        predefinito. Le altre variabili (indirizzo, cartella dati, chiave segreta, pagina pubblica, pagamenti
+        online) sono fisse o non si applicano all'edizione desktop.
+      properties:
+        log_level:
+          type: string
+          enum: [debug, info, warn, error]
+          description: "`ARENILE_LOG_LEVEL` (predefinito `info`)."
+        require_totp_for_owners:
+          type: boolean
+          description: "`ARENILE_REQUIRE_TOTP_FOR_OWNERS` (predefinito falso)."
+        webhooks_allow_private:
+          type: boolean
+          description: "`ARENILE_WEBHOOKS_ALLOW_PRIVATE`: webhook in uscita verso indirizzi della rete locale (predefinito falso)."
+        webhook_attempt_retention_days:
+          type: integer
+          minimum: 1
+          maximum: 365
+          description: "`ARENILE_WEBHOOK_ATTEMPT_RETENTION_DAYS` (predefinito 30)."
+        session_idle_timeout:
+          type: string
+          enum: ["15m", "1h", "8h", "24h", "168h", "720h"]
+          description: >-
+            `ARENILE_SESSION_IDLE_TIMEOUT`: uscita automatica dal pannello dopo questo tempo senza attività
+            (predefinito `168h`, 7 giorni). Vale per tutti gli utenti, anche dalla rete locale; non tocca l'app
+            mobile, che usa il token del dispositivo. Le sessioni registrano l'attività ogni 5 minuti, quindi con
+            `15m` l'uscita arriva tra 10 e 15 minuti dopo l'ultima azione.
+    DesktopConfiguration:
+      type: object
+      required: [mail, advanced]
+      properties:
+        mail:
+          $ref: "#/components/schemas/DesktopMailConfiguration"
+        advanced:
+          $ref: "#/components/schemas/DesktopAdvancedConfiguration"
+    DesktopConfigurationUpdate:
+      type: object
+      required: [mail, advanced]
+      properties:
+        mail:
+          $ref: "#/components/schemas/DesktopMailConfigurationUpdate"
+        advanced:
+          $ref: "#/components/schemas/DesktopAdvancedConfiguration"
+    DesktopMailTestRequest:
+      type: object
+      properties:
+        to:
+          type: string
+          format: email
+          description: Destinatario della prova; assente = l'email dell'utente collegato.
     DesktopBackupReason:
       type: string
       enum: [manual, daily, exit, pre_restore]

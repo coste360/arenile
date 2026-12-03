@@ -92,6 +92,13 @@ const (
 	SetupCompleted        = api.ProblemType("setup_completed")
 )
 
+// Desktop configuration and password recovery (ADR 0031).
+const (
+	RecoveryTokenInvalid = api.ProblemType("recovery_token_invalid")
+	MailNotConfigured    = api.ProblemType("mail_not_configured")
+	MailTestFailed       = api.ProblemType("mail_test_failed")
+)
+
 // M5B type slugs (renewals, waitlist, credits, season rollover).
 const (
 	RenewalExpired         = api.ProblemType("renewal_expired")
@@ -173,6 +180,10 @@ var catalog = map[api.ProblemType]meta{
 	LoopbackRequired:      {http.StatusForbidden, "Operazione disponibile solo dal computer della cassa"},
 	SetupTokenInvalid:     {http.StatusForbidden, "Collegamento di configurazione non valido: riapri Arenile dal menu"},
 	SetupCompleted:        {http.StatusConflict, "Configurazione iniziale già completata"},
+	// ADR 0031.
+	RecoveryTokenInvalid: {http.StatusForbidden, "Collegamento di reimpostazione non valido o scaduto: richiedine uno nuovo"},
+	MailNotConfigured:    {http.StatusConflict, "La posta in uscita non è configurata"},
+	MailTestFailed:       {http.StatusUnprocessableEntity, "Invio dell'email di prova non riuscito"},
 	// M5B.
 	RenewalExpired:          {http.StatusGone, "Il termine per rinnovare l'abbonamento è scaduto"},
 	WaitlistOfferExpired:    {http.StatusGone, "L'offerta dalla lista d'attesa è scaduta"},
@@ -319,6 +330,8 @@ func Error(w http.ResponseWriter, r *http.Request, log *slog.Logger, err error) 
 		dup *customer.DuplicateError
 		tpl *notify.TemplateError
 		npe *pricing.NoPriceError
+		ife *control.InvalidFieldsError
+		mte *control.MailTestError
 	)
 	if writeTicketing(w, r, err) {
 		return
@@ -369,8 +382,24 @@ func Error(w http.ResponseWriter, r *http.Request, log *slog.Logger, err error) 
 		Write(w, r, NotFound)
 	case errors.Is(err, control.ErrBackupInProgress):
 		Write(w, r, Conflict, Detail("Un backup o un ripristino è già in corso."))
+	case errors.As(err, &ife):
+		fields := make([]api.FieldError, len(ife.Fields))
+		for i, f := range ife.Fields {
+			fields[i] = api.FieldError{Field: f.Field, Message: f.Message}
+		}
+		Write(w, r, ValidationFailed, Fields(fields...))
 	case errors.Is(err, control.ErrInvalidSettings):
 		Write(w, r, ValidationFailed, Detail(err.Error()))
+	case errors.Is(err, control.ErrRecoveryTokenInvalid):
+		Write(w, r, RecoveryTokenInvalid)
+	case errors.Is(err, control.ErrRecoveryRateLimited):
+		Write(w, r, RateLimited, RetryAfter(control.RecoveryRequestInterval))
+	case errors.Is(err, control.ErrMailNotConfigured):
+		Write(w, r, MailNotConfigured)
+	case errors.As(err, &mte):
+		Write(w, r, MailTestFailed, Detail(mte.Reason))
+	case errors.Is(err, control.ErrMailTestFailed):
+		Write(w, r, MailTestFailed)
 	case errors.Is(err, auth.ErrUnauthenticated):
 		Write(w, r, Unauthorized)
 	case errors.Is(err, auth.ErrInvalidCredentials):

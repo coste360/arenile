@@ -145,6 +145,45 @@ func TestNew_BootstrapOwner(t *testing.T) {
 	}
 }
 
+// TestNew_SessionIdleTimeout: ARENILE_SESSION_IDLE_TIMEOUT reaches the
+// auth service as the idle lifetime of the sessions (ADR 0031).
+func TestNew_SessionIdleTimeout(t *testing.T) {
+	tests := []struct {
+		name, env string
+		want      time.Duration
+	}{
+		{"default", "", config.DefaultSessionIdleTimeout},
+		{"configured", "45m", 45 * time.Minute},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			dir := t.TempDir()
+			cfg, err := config.Parse(func(k string) (string, bool) {
+				switch k {
+				case config.EnvDev:
+					return "true", true
+				case config.EnvDataDir:
+					return dir, true
+				case config.EnvSessionIdleTimeout:
+					return tt.env, tt.env != ""
+				}
+				return "", false
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			a, err := New(cfg, WithoutSignalHandling(), WithLogger(slog.New(slog.DiscardHandler)))
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer func() { _ = a.Close() }()
+			if got := a.Auth.SessionTTL(); got != tt.want {
+				t.Fatalf("session idle timeout %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
+
 func TestNew_RequiresServeConfig(t *testing.T) {
 	cfg, _ := config.Parse(func(k string) (string, bool) {
 		if k == config.EnvDataDir {

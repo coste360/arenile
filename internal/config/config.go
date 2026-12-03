@@ -43,6 +43,10 @@ const (
 	// used by the end-to-end tests). Empty = https://api.stripe.com.
 	EnvStripeAPIURL = "ARENILE_STRIPE_API_URL"
 	EnvHoldTTL      = "ARENILE_HOLD_TTL"
+	// EnvSessionIdleTimeout (ADR 0031): how long a panel session stays valid
+	// without activity (sliding; default 168h = 7 days, 15m to 720h). The
+	// absolute cap of a session stays 30 days.
+	EnvSessionIdleTimeout = "ARENILE_SESSION_IDLE_TIMEOUT"
 	// EnvPublicReadsPerMinute and EnvPublicCreationsPerMinute are an
 	// Arenile extension of spec 24.4 (M4): the per-IP limits of the public
 	// API (spec 17.2 defaults 60 and 10), for lidos whose customers share
@@ -95,6 +99,15 @@ const (
 	EnvAdminPassword       = "ARENILE_ADMIN_PASSWORD" //nolint:gosec // G101: environment variable name, not a credential
 )
 
+// Bounds of EnvSessionIdleTimeout. The maximum equals the absolute
+// lifetime of a session (auth.Options.SessionMaxAge default), so the idle
+// timeout never outlives it.
+const (
+	DefaultSessionIdleTimeout = 7 * 24 * time.Hour
+	MinSessionIdleTimeout     = 15 * time.Minute
+	MaxSessionIdleTimeout     = 30 * 24 * time.Hour
+)
+
 // Installation methods (EnvInstall).
 const (
 	InstallBinary = "binary"
@@ -128,6 +141,8 @@ type Config struct {
 	MailDir            string
 	StripeAPIURL       string
 	HoldTTL            time.Duration
+	// SessionIdleTimeout is ARENILE_SESSION_IDLE_TIMEOUT.
+	SessionIdleTimeout time.Duration
 	// PublicReadsPerMinute / PublicCreationsPerMinute: per-IP limits of the
 	// public API (spec 17.2).
 	PublicReadsPerMinute     int
@@ -258,6 +273,10 @@ func Parse(lookup Lookup) (Config, error) {
 	}
 	if cfg.HoldTTL, err = time.ParseDuration(get(EnvHoldTTL, "10m")); err != nil || cfg.HoldTTL <= 0 {
 		errs = append(errs, fmt.Errorf("%s: must be a positive duration like 10m", EnvHoldTTL))
+	}
+	if cfg.SessionIdleTimeout, err = time.ParseDuration(get(EnvSessionIdleTimeout, DefaultSessionIdleTimeout.String())); err != nil ||
+		cfg.SessionIdleTimeout < MinSessionIdleTimeout || cfg.SessionIdleTimeout > MaxSessionIdleTimeout {
+		errs = append(errs, fmt.Errorf("%s: must be a duration between 15m and 720h, like 8h", EnvSessionIdleTimeout))
 	}
 	for _, l := range []struct {
 		env string

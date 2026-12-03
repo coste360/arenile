@@ -7,6 +7,8 @@ import desktopIt from '../features/desktop/locales/it.json';
 import devicesIt from '../features/devices/locales/it.json';
 import devicesLanIt from '../features/devices/lan/locales/it.json';
 import firstRunIt from '../features/first-run/locales/it.json';
+// Desktop password recovery (ADR 0031).
+import passwordRecoveryIt from '../features/password-recovery/locales/it.json';
 import integrationsIt from '../features/integrations/locales/it.json';
 import offlineIt from '../offline/locales/it.json';
 import mapEditorIt from '../features/map-editor/locales/it.json';
@@ -196,6 +198,15 @@ export const FEATURE_NAMESPACES: readonly FeatureNamespace[] = [
       en: () => import('../features/first-run/locales/en.json'),
       de: () => import('../features/first-run/locales/de.json'),
       fr: () => import('../features/first-run/locales/fr.json'),
+    },
+  },
+  {
+    ns: 'passwordRecovery',
+    it: passwordRecoveryIt,
+    load: {
+      en: () => import('../features/password-recovery/locales/en.json'),
+      de: () => import('../features/password-recovery/locales/de.json'),
+      fr: () => import('../features/password-recovery/locales/fr.json'),
     },
   },
   // M5A: reports and integrations (API keys, outgoing webhooks).

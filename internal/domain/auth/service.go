@@ -77,8 +77,13 @@ func NewService(db bun.IDB, c clock.Clock, keys *crypto.KeyRing, aw *audit.Write
 // Hasher exposes the password hasher (CLI).
 func (s *Service) Hasher() *Hasher { return s.hasher }
 
-// SessionTTL returns the configured session lifetime (cookie Max-Age).
+// SessionTTL returns the sliding idle lifetime of a session.
 func (s *Service) SessionTTL() time.Duration { return s.opts.SessionTTL }
+
+// CookieMaxAge is the Max-Age of the session and CSRF cookies: the absolute
+// lifetime of a session. The cookies are not refreshed on activity, so they
+// must outlive the idle timeout; the server expires idle sessions itself.
+func (s *Service) CookieMaxAge() time.Duration { return s.opts.SessionMaxAge }
 
 // LoginInput is a login attempt.
 type LoginInput struct {
@@ -236,8 +241,20 @@ func (s *Service) Logout(ctx context.Context, token string, actor audit.Actor) e
 }
 
 // AuthenticateSession resolves a session token to its principal and slides
-// the session expiry.
+// the session expiry: the request counts as activity of the user.
 func (s *Service) AuthenticateSession(ctx context.Context, token string) (*Principal, error) {
+	return s.authenticateSession(ctx, token, true)
+}
+
+// AuthenticateSessionNoTouch resolves a session token exactly like
+// AuthenticateSession but never slides the expiry: background requests of
+// an open panel (polling, the event stream) must not keep an unattended
+// session alive.
+func (s *Service) AuthenticateSessionNoTouch(ctx context.Context, token string) (*Principal, error) {
+	return s.authenticateSession(ctx, token, false)
+}
+
+func (s *Service) authenticateSession(ctx context.Context, token string, touch bool) (*Principal, error) {
 	if token == "" || len(token) > 128 {
 		return nil, ErrUnauthenticated
 	}
@@ -249,7 +266,9 @@ func (s *Service) AuthenticateSession(ctx context.Context, token string) (*Princ
 		}
 		return nil, fmt.Errorf("auth: session: %w", err)
 	}
-	if now.Sub(sess.CreatedAt) > s.opts.SessionMaxAge {
+	// The idle check uses the configured lifetime, not only the stored
+	// expiry: a lowered SessionTTL applies to the sessions already open.
+	if now.Sub(sess.CreatedAt) > s.opts.SessionMaxAge || now.Sub(sess.LastSeenAt) > s.opts.SessionTTL {
 		_ = store.DeleteSessionByTokenHash(ctx, s.db, sess.TokenHash)
 		return nil, ErrUnauthenticated
 	}
@@ -263,13 +282,17 @@ func (s *Service) AuthenticateSession(ctx context.Context, token string) (*Princ
 	if !user.Active {
 		return nil, ErrUnauthenticated
 	}
-	if now.Sub(sess.LastSeenAt) > 5*time.Minute {
+	if touch && now.Sub(sess.LastSeenAt) > sessionTouchInterval {
 		if err := store.TouchSession(ctx, s.db, sess.ID, now, now.Add(s.opts.SessionTTL)); err != nil {
 			s.log.WarnContext(ctx, "touch session", slog.String("error", err.Error()))
 		}
 	}
 	return s.userPrincipal(ctx, user, sess.ID)
 }
+
+// sessionTouchInterval throttles the writes that slide a session: activity
+// is recorded at most once per interval.
+const sessionTouchInterval = 5 * time.Minute
 
 // AuthenticateAPIKey resolves an API key to its principal.
 func (s *Service) AuthenticateAPIKey(ctx context.Context, key string) (*Principal, error) {

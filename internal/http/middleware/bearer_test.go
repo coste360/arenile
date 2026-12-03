@@ -28,6 +28,10 @@ func (stubCreds) AuthenticateSession(_ context.Context, token string) (*auth.Pri
 	return nil, auth.ErrUnauthenticated
 }
 
+func (c stubCreds) AuthenticateSessionNoTouch(ctx context.Context, token string) (*auth.Principal, error) {
+	return c.AuthenticateSession(ctx, token)
+}
+
 func (stubCreds) AuthenticateAPIKey(_ context.Context, key string) (*auth.Principal, error) {
 	if key == stubAPIKey {
 		return &auth.Principal{Kind: auth.PrincipalAPIKey, APIKeyID: "key"}, nil
@@ -134,5 +138,54 @@ func TestAuthenticate_DeviceOnly(t *testing.T) {
 		if w.Code != tt.want {
 			t.Errorf("%s: %d, want %d", tt.name, w.Code, tt.want)
 		}
+	}
+}
+
+// touchRecorder records which session authentication the middleware chose.
+type touchRecorder struct {
+	stubCreds
+	calls []string
+}
+
+func (c *touchRecorder) AuthenticateSession(ctx context.Context, token string) (*auth.Principal, error) {
+	c.calls = append(c.calls, "touch")
+	return c.stubCreds.AuthenticateSession(ctx, token)
+}
+
+func (c *touchRecorder) AuthenticateSessionNoTouch(ctx context.Context, token string) (*auth.Principal, error) {
+	c.calls = append(c.calls, "no_touch")
+	return c.stubCreds.AuthenticateSession(ctx, token)
+}
+
+// TestAuthenticate_BackgroundRequestsDoNotTouch: a request marked with
+// X-Arenile-Background, or asking for the event stream, authenticates
+// without sliding the session; any other request counts as activity.
+func TestAuthenticate_BackgroundRequestsDoNotTouch(t *testing.T) {
+	tests := []struct {
+		name   string
+		header map[string]string
+		want   string
+	}{
+		{"user request", nil, "touch"},
+		{"json accept", map[string]string{"Accept": "application/json"}, "touch"},
+		{"background header", map[string]string{BackgroundHeader: "1"}, "no_touch"},
+		{"event stream", map[string]string{"Accept": "text/event-stream"}, "no_touch"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			rec := &touchRecorder{}
+			h := OnPrefix("/", Authenticate(rec, nil), RequireAuth(nil, "/auth/"))(
+				http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) }))
+			r := httptest.NewRequest(http.MethodGet, "/api/admin/v1/x", nil)
+			r.AddCookie(&http.Cookie{Name: SessionCookie, Value: "good-session"})
+			for k, v := range tt.header {
+				r.Header.Set(k, v)
+			}
+			w := httptest.NewRecorder()
+			RequestContext(nil)(h).ServeHTTP(w, r)
+			if w.Code != http.StatusNoContent || len(rec.calls) != 1 || rec.calls[0] != tt.want {
+				t.Fatalf("status %d calls %v, want 204 [%s]", w.Code, rec.calls, tt.want)
+			}
+		})
 	}
 }

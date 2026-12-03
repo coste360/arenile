@@ -45,6 +45,14 @@ describe('FirstRunPage', () => {
     await waitFor(() => expect(history.location.pathname).toBe('/admin/establishments/new'));
   });
 
+  it('says that the email stays on this PC and is not sent to Coste360', async () => {
+    renderApp('/admin/first-run#token=tok-123', { [STATUS]: () => json(200, { required: true }) });
+    const email = await screen.findByLabelText('Email');
+    const hint = screen.getByText(/resta qui, non viene inviata a Coste360 né a nessun altro/);
+    expect(hint).toHaveTextContent('Può essere anche un indirizzo che non usi per la posta.');
+    expect(email).toHaveAttribute('aria-describedby', expect.stringContaining(hint.id));
+  });
+
   it('validates on the client before using the one-time token', async () => {
     const user = userEvent.setup();
     const { fetchMock } = renderApp('/admin/first-run#token=tok-123', {

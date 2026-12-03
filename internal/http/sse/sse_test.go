@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -34,7 +35,7 @@ type client struct {
 func newServer(t *testing.T, s *Server) *httptest.Server {
 	t.Helper()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		_ = s.Serve(w, r, estID)
+		_ = s.Serve(w, r, estID, nil)
 	}))
 	t.Cleanup(srv.Close)
 	return srv
@@ -198,6 +199,32 @@ func TestServe_Heartbeat(t *testing.T) {
 	c.comment("connected")
 	c.comment("ping")
 	c.comment("ping")
+}
+
+// TestServe_EndsWhenNoLongerValid asks the validator at every heartbeat
+// and ends the stream, releasing the subscription, when it answers false.
+func TestServe_EndsWhenNoLongerValid(t *testing.T) {
+	b := event.NewBroker(nil, 16)
+	s := &Server{Bus: b, Heartbeat: 20 * time.Millisecond}
+	var valid atomic.Bool
+	valid.Store(true)
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_ = s.Serve(w, r, estID, func(context.Context) bool { return valid.Load() })
+	}))
+	t.Cleanup(srv.Close)
+	c := connect(t, srv, "")
+	c.comment("connected")
+	c.comment("ping")
+	c.comment("ping")
+	valid.Store(false)
+	select {
+	case <-c.closed:
+	case <-time.After(3 * time.Second):
+		t.Fatal("stream still open after the credentials stopped being valid")
+	}
+	if b.Subscribers(estID) != 0 || s.Disconnected() != 0 {
+		t.Fatalf("subscribers %d, drops %d: want a clean end", b.Subscribers(estID), s.Disconnected())
+	}
 }
 
 // TestServe_ResumeFromLastEventID replays the missed events once, then

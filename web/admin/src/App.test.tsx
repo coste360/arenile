@@ -93,7 +93,8 @@ describe('admin app', () => {
     await user.click(await screen.findByRole('button', { name: 'Accedi' }));
     expect(await screen.findByText('Inserisci un indirizzo email valido')).toBeInTheDocument();
     expect(screen.getByText('Inserisci la password')).toBeInTheDocument();
-    expect(fetchMock).not.toHaveBeenCalled();
+    // Only the public /meta (edition, for "Password dimenticata?"), never the login.
+    expect(fetchMock.mock.calls.filter(([r]) => r.method !== 'GET')).toHaveLength(0);
   });
 
   it.each([

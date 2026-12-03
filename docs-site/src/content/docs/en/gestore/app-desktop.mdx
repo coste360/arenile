@@ -45,14 +45,16 @@ publisher is Coste360 SRL and choose **More info → Run anyway**.
   closed** (recommended if you use the local network).
 - **First start**: the **Welcome to Arenile** page asks for **Company or establishment**, **Full name**, **Email**
   and **Password** of the owner (**Create the user and continue**), then the
-  [guided setup](/en/gestore/configurazione-guidata/) starts.
+  [guided setup](/en/gestore/configurazione-guidata/) starts. The email is only the name you sign in to Arenile with
+  on that computer: it stays there, it is not sent to Coste360 or anyone else, and it can even be an address you do
+  not use for mail.
 
 ### What the desktop app does not have
 
 The app cannot be reached from the internet, so the **public page** and **online payments** are not available
 (their pages explain it: *No public page on desktop*, *Payments at the cash desk only*). Cash, card terminal, bank
-transfer and the other methods are recorded from the [cash desk](/en/gestore/cassa/) as usual. The app sends no
-email.
+transfer and the other methods are recorded from the [cash desk](/en/gestore/cassa/) as usual. Emails
+(confirmations, reminders, alerts) are sent only once **Outgoing mail** is set up (see below).
 
 ## Settings and backups
 
@@ -65,6 +67,36 @@ In Configuration → **Desktop app**:
 | **Local network mode** | **Enable local network mode** and **Port** (default 8443). |
 
 Remember to **Save settings**.
+
+### Configuration: outgoing mail and advanced options
+
+The desktop app does not read the system environment variables: the settings that the server edition takes from
+them are in the **Configuration** section of the same page.
+
+| Section | Settings |
+| --- | --- |
+| **Outgoing mail** | **SMTP server** (empty = no email), **Security** (STARTTLS, recommended; TLS; no encryption only for a server on the beach network), **Port** (empty = 587, or 465 with TLS), **Username**, **Password**, **Sender** (for example `Lido Aurora <bookings@lidoaurora.it>`). Your mail provider gives you these values. |
+| **Advanced** | **Automatic sign-out after inactivity** (from 15 minutes to 30 days, default 7 days: useful if the cash desk computer is shared), log detail, two-factor code required for owners, webhooks to the local network, days webhook attempts are kept. The defaults are usually fine. |
+
+**Save and restart** saves and restarts the internal server: the page reloads by itself after a few seconds and the
+devices on the local network reconnect. Then **Send test email** (to your email or another recipient) checks that
+the mail server accepts it; on failure it shows the reason. The password is stored encrypted in the data folder
+and never shown again: leave the field empty to keep it.
+
+### Forgot your password
+
+<Steps>
+
+1. On the sign-in page choose **Forgot your password?** (or **Reset password…** from the icon menu).
+2. The **Reset your password** page opens: pick the user and type the new password twice.
+3. **Save the password and sign in**: you are back in the panel.
+
+</Steps>
+
+It works only on the computer where the app is installed, not from a tablet or another PC on the local network.
+The link is valid for 15 minutes and once. That user's open sessions are closed and, if it was on, the two-factor
+code (2FA) is turned off: you can turn it on again from the profile. Anyone using the cash desk computer can
+therefore get into Arenile: protect the computer with an operating system password.
 
 **Available backups** lists the copies with **Date**, **Type** (**Manual**, **Daily**, **On exit**, **Before
 restore**) and **Size**. **Back up now** makes one right away; the oldest automatic backups are deleted, manual ones

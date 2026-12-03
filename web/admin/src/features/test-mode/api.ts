@@ -1,4 +1,5 @@
 import {
+  backgroundHeaders,
   call,
   establishmentKeys,
   shouldRetry,
@@ -36,7 +37,14 @@ export function useTestMode(establishmentId: string | undefined, options?: { pol
   return useQuery<TestMode, ApiProblem>({
     queryKey: testModeKeys.state(establishmentId ?? ''),
     queryFn: () =>
-      call(() => client.GET(`${BASE}/test-mode`, { params: path(establishmentId ?? '') })),
+      call(() =>
+        client.GET(`${BASE}/test-mode`, {
+          params: path(establishmentId ?? ''),
+          // The shell banner polls this query on every page: not an
+          // activity of the user.
+          headers: backgroundHeaders,
+        }),
+      ),
     enabled: !!establishmentId,
     retry: shouldRetry,
     staleTime: 30_000,

@@ -46,7 +46,7 @@ func TestLauncher_NotifyUpdate_PersistsAcrossRestarts(t *testing.T) {
 	start := func() (*Launcher, *pageFakeUI) {
 		ui := &pageFakeUI{fakeUI: newFakeUI()}
 		l := &Launcher{ui: ui, dataDir: dir}
-		l.cfg.BaseURL = "http://127.0.0.1:5"
+		l.base = "http://127.0.0.1:5"
 		return l, ui
 	}
 	steps := []struct {

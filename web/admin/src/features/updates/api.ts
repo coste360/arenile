@@ -1,4 +1,5 @@
 import {
+  backgroundHeaders,
   call,
   shouldRetry,
   useApiClient,
@@ -41,7 +42,9 @@ export function useSystemUpdate() {
   const me = useMe();
   return useQuery<SystemUpdate, ApiProblem>({
     queryKey: updateKeys.status,
-    queryFn: () => call(() => client.GET('/api/admin/v1/system/update')),
+    // Polled: not an activity of the user.
+    queryFn: () =>
+      call(() => client.GET('/api/admin/v1/system/update', { headers: backgroundHeaders })),
     enabled: canSeeUpdates(me.data),
     retry: shouldRetry,
     staleTime: STATUS_REFETCH_MS,

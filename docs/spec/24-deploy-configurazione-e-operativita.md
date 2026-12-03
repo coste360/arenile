@@ -84,6 +84,7 @@ Variante `docker-compose.postgres.yml` con servizio PostgreSQL e `DATABASE_URL`.
 | `ARENILE_SMTP_URL` | vuoto | `smtp://user:pass@host:587` |
 | `ARENILE_MAIL_FROM` | — | |
 | `ARENILE_HOLD_TTL` | `10m` | |
+| `ARENILE_SESSION_IDLE_TIMEOUT` | `168h` | Uscita dal pannello dopo questo tempo senza attività dell'utente, da `15m` a `720h`; gli aggiornamenti automatici del pannello e il flusso di eventi non contano (ADR 0031) |
 | `ARENILE_LOG_LEVEL` | `info` | |
 | `ARENILE_TRUSTED_PROXIES` | vuoto | CIDR dei proxy per l'IP reale |
 | `ARENILE_REQUIRE_TOTP_FOR_OWNERS` | `false` | |

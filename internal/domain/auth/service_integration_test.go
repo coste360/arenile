@@ -261,3 +261,169 @@ func TestService_APIKeysAndCrossTenant(t *testing.T) {
 		}
 	})
 }
+
+// TestService_SessionIdleTimeout_ActiveStaysIdleExpires: with a short idle timeout
+// (ARENILE_SESSION_IDLE_TIMEOUT, ADR 0031) a session in use stays valid
+// past the timeout counted from the login, and one left idle expires.
+func TestService_SessionIdleTimeout_ActiveStaysIdleExpires(t *testing.T) {
+	storetest.Each(t, func(t *testing.T, db *store.DB) {
+		ctx := context.Background()
+		c := clock.NewFake(time.Date(2027, 7, 1, 9, 0, 0, 0, time.UTC))
+		kr, err := crypto.NewKeyRing(bytes.Repeat([]byte{3}, 32))
+		if err != nil {
+			t.Fatal(err)
+		}
+		s, err := auth.NewService(db, c, kr, audit.NewWriter(c), nil, auth.Options{Argon2: &fast, SessionTTL: time.Hour})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if s.CookieMaxAge() != 30*24*time.Hour {
+			t.Fatalf("cookie max age %v: the cookie must outlive the idle timeout", s.CookieMaxAge())
+		}
+		if _, err := s.CreateOwner(ctx, auth.CreateOwnerInput{Email: "o@lido.it", Name: "O", Password: "supersecret1", OrganizationName: "Org"}); err != nil {
+			t.Fatal(err)
+		}
+		active, err := s.Login(ctx, auth.LoginInput{Email: "o@lido.it", Password: "supersecret1"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		idle, err := s.Login(ctx, auth.LoginInput{Email: "o@lido.it", Password: "supersecret1"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		// Used every 20 minutes for 3 hours: still valid.
+		for range 9 {
+			c.Advance(20 * time.Minute)
+			if _, err := s.AuthenticateSession(ctx, active.Token); err != nil {
+				t.Fatalf("active session after %v: %v", c.Now().Sub(time.Date(2027, 7, 1, 9, 0, 0, 0, time.UTC)), err)
+			}
+		}
+		// Never used since the login, 3 hours ago: expired.
+		if _, err := s.AuthenticateSession(ctx, idle.Token); !errors.Is(err, auth.ErrUnauthenticated) {
+			t.Fatalf("idle session: %v", err)
+		}
+	})
+}
+
+// idleService builds a service with the given idle timeout and one owner
+// (o@lido.it) when create is set; a second service on the same database
+// stands for a restart with another ARENILE_SESSION_IDLE_TIMEOUT.
+func idleService(t *testing.T, db *store.DB, c clock.Clock, ttl time.Duration, create bool) *auth.Service {
+	t.Helper()
+	kr, err := crypto.NewKeyRing(bytes.Repeat([]byte{3}, 32))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s, err := auth.NewService(db, c, kr, audit.NewWriter(c), nil, auth.Options{Argon2: &fast, SessionTTL: ttl})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if create {
+		if _, err := s.CreateOwner(context.Background(), auth.CreateOwnerInput{Email: "o@lido.it", Name: "O", Password: "supersecret1", OrganizationName: "Org"}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return s
+}
+
+// TestService_SessionIdleTimeout_BackgroundDoesNotCount: background
+// requests (AuthenticateSessionNoTouch: polling, the event stream) never
+// extend a session, while user requests do (ADR 0031).
+func TestService_SessionIdleTimeout_BackgroundDoesNotCount(t *testing.T) {
+	storetest.Each(t, func(t *testing.T, db *store.DB) {
+		ctx := context.Background()
+		c := clock.NewFake(time.Date(2027, 7, 1, 9, 0, 0, 0, time.UTC))
+		s := idleService(t, db, c, 15*time.Minute, true)
+		login := func() string {
+			t.Helper()
+			res, err := s.Login(ctx, auth.LoginInput{Email: "o@lido.it", Password: "supersecret1"})
+			if err != nil {
+				t.Fatal(err)
+			}
+			return res.Token
+		}
+		unattended, attended := login(), login()
+		expiry := func(token string) time.Time {
+			t.Helper()
+			sess, err := store.GetSessionByTokenHash(ctx, db, auth.HashToken(token), c.Now())
+			if err != nil {
+				t.Fatal(err)
+			}
+			return sess.ExpiresAt
+		}
+		initial := expiry(unattended)
+
+		// An open panel polls every minute for 30 minutes; on the other
+		// session the user also does something every 10 minutes.
+		var expiredAfter time.Duration
+		for minute := 1; minute <= 30; minute++ {
+			c.Advance(time.Minute)
+			_, err := s.AuthenticateSessionNoTouch(ctx, unattended)
+			switch {
+			case err == nil:
+				if got := expiry(unattended); !got.Equal(initial) {
+					t.Fatalf("minute %d: a background request moved expires_at from %v to %v", minute, initial, got)
+				}
+			case !errors.Is(err, auth.ErrUnauthenticated):
+				t.Fatal(err)
+			case expiredAfter == 0:
+				expiredAfter = time.Duration(minute) * time.Minute
+			}
+			if _, err := s.AuthenticateSessionNoTouch(ctx, attended); err != nil {
+				t.Fatalf("minute %d: attended session: %v", minute, err)
+			}
+			if minute%10 == 0 {
+				if _, err := s.AuthenticateSession(ctx, attended); err != nil {
+					t.Fatalf("minute %d: attended session: %v", minute, err)
+				}
+			}
+		}
+		if expiredAfter != 15*time.Minute {
+			t.Fatalf("unattended session expired after %v, want 15m", expiredAfter)
+		}
+		if _, err := s.AuthenticateSession(ctx, unattended); !errors.Is(err, auth.ErrUnauthenticated) {
+			t.Fatalf("unattended session after 30 minutes: %v", err)
+		}
+		if got, want := expiry(attended), c.Now().Add(15*time.Minute); !got.Equal(want) {
+			t.Fatalf("attended session expires at %v, want %v", got, want)
+		}
+	})
+}
+
+// TestService_SessionIdleTimeout_LoweredAppliesToOpenSessions: a session
+// opened with a long idle timeout obeys a shorter one set afterwards, on
+// both authentication paths, and is deleted.
+func TestService_SessionIdleTimeout_LoweredAppliesToOpenSessions(t *testing.T) {
+	storetest.Each(t, func(t *testing.T, db *store.DB) {
+		ctx := context.Background()
+		c := clock.NewFake(time.Date(2027, 7, 1, 9, 0, 0, 0, time.UTC))
+		long := idleService(t, db, c, 7*24*time.Hour, true)
+		tokens := make([]string, 3)
+		for i := range tokens {
+			res, err := long.Login(ctx, auth.LoginInput{Email: "o@lido.it", Password: "supersecret1"})
+			if err != nil {
+				t.Fatal(err)
+			}
+			tokens[i] = res.Token
+		}
+		c.Advance(2 * time.Hour)
+		if _, err := long.AuthenticateSessionNoTouch(ctx, tokens[0]); err != nil {
+			t.Fatalf("7-day timeout after 2 hours: %v", err)
+		}
+
+		short := idleService(t, db, c, time.Hour, false)
+		if _, err := short.AuthenticateSession(ctx, tokens[0]); !errors.Is(err, auth.ErrUnauthenticated) {
+			t.Fatalf("1-hour timeout, user request: %v", err)
+		}
+		if _, err := short.AuthenticateSessionNoTouch(ctx, tokens[1]); !errors.Is(err, auth.ErrUnauthenticated) {
+			t.Fatalf("1-hour timeout, background request: %v", err)
+		}
+		// Rejected sessions are deleted: the longer timeout does not revive them.
+		if _, err := long.AuthenticateSession(ctx, tokens[0]); !errors.Is(err, auth.ErrUnauthenticated) {
+			t.Fatalf("deleted session: %v", err)
+		}
+		if _, err := long.AuthenticateSession(ctx, tokens[2]); err != nil {
+			t.Fatalf("untouched session under the 7-day timeout: %v", err)
+		}
+	})
+}

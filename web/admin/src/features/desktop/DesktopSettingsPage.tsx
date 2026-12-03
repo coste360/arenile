@@ -45,6 +45,7 @@ import {
   useRestoreDesktopBackup,
   useUpdateDesktopSettings,
 } from './api';
+import { DesktopConfigurationSection } from './DesktopConfigurationForm';
 import { formatBytes } from './lib';
 
 const settingsSchema = z.object({
@@ -90,8 +91,9 @@ function toValues(s: DesktopSettings): SettingsValues {
  * of a native dialog), retention, daily and on-exit backups, "Backup ora",
  * the list of backups with "Ripristina" (the launcher restarts the server
  * on the restored file and the page reloads), start at login, what closing
- * the app window does (keep running in the tray), the opt-in update check
- * and the LAN mode.
+ * the app window does (keep running in the tray), the opt-in update check,
+ * the LAN mode, and the configuration (outgoing mail, advanced options;
+ * ADR 0031) whose save restarts the internal server.
  */
 export function DesktopSettingsPage() {
   const { t } = useTranslation('desktop');
@@ -109,6 +111,7 @@ export function DesktopSettingsPage() {
         />
       )}
       <BackupsSection />
+      <DesktopConfigurationSection />
       <PrintersHint />
     </Page>
   );

@@ -233,8 +233,8 @@ func TestRuntime_ScheduleRestore(t *testing.T) {
 	if _, err := rt.ScheduleRestore(ctx, b.Name); !errors.Is(err, control.ErrBackupInProgress) {
 		t.Fatalf("second schedule: %v", err)
 	}
-	if name := <-rt.Restarts(); name != b.Name {
-		t.Fatalf("restart %q", name)
+	if req := <-rt.Restarts(); req.Backup != b.Name {
+		t.Fatalf("restart %+v", req)
 	}
 }
 
