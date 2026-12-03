@@ -15,6 +15,25 @@ repository. Questa pagina racconta le novità dal punto di vista di chi usa il p
   valgono da qui in avanti.
 </Aside>
 
+## 1.2.0 — App desktop: email, password dimenticata, uscita automatica
+
+- **Email dall'app desktop:** in Configurazione → **App desktop** la nuova sezione **Posta in uscita** imposta il
+  server SMTP, con **Invia email di prova**: conferme, promemoria e avvisi ora partono anche dalla desktop. Guida:
+  [App desktop](/gestore/app-desktop/).
+- **Password dimenticata?** nella pagina di accesso dell'app desktop (e **Reimposta password…** nel menu dell'icona):
+  dal computer dove è installata l'app scegli l'utente e una nuova password, senza perdere dati.
+- **Uscita automatica dopo inattività:** dopo il tempo scelto senza usare il pannello serve di nuovo la password
+  (sull'app desktop in **Avanzate**, sul server con `ARENILE_SESSION_IDLE_TIMEOUT`). Gli aggiornamenti che il pannello
+  fa da solo non contano: un pannello lasciato aperto esce comunque.
+- Al primo avvio dell'app desktop la pagina spiega che l'email serve solo per accedere su quel computer e non viene
+  inviata a Coste360.
+- Nessuna migrazione.
+
+<Aside type="caution">
+  Con il valore predefinito (7 giorni) chi usa il pannello almeno una volta a settimana ora resta collegato fino a 30
+  giorni; prima veniva disconnesso 7 giorni dopo l'accesso. Su un computer condiviso scegli un tempo più breve.
+</Aside>
+
 ## 1.1.5 — Test su Windows
 
 - L'app desktop per Windows è ora verificata da test automatici su Windows a ogni modifica. Nessun cambiamento di

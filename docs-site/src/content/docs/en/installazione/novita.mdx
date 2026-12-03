@@ -14,6 +14,25 @@ Arenile follows semantic versioning; the full list of changes, item by item, is 
   **Arenile 1.0** is the first stable version and includes every milestone below. Upgrade notes apply from here on.
 </Aside>
 
+## 1.2.0 — Desktop app: email, forgotten password, automatic sign-out
+
+- **Email from the desktop app:** in Configuration → **Desktop app** the new **Outgoing mail** section sets the SMTP
+  server, with **Send test email**: confirmations, reminders and alerts are now sent from the desktop too. Guide:
+  [Desktop app](/en/gestore/app-desktop/).
+- **Forgot your password?** on the sign-in page of the desktop app (and **Reset password…** in the icon menu): from the
+  computer where the app is installed, pick the user and a new password, without losing data.
+- **Automatic sign-out after inactivity:** after the chosen time without using the panel the password is required
+  again (in **Advanced** on the desktop app, with `ARENILE_SESSION_IDLE_TIMEOUT` on a server). Refreshes the panel
+  makes by itself do not count: a panel left open signs out anyway.
+- On the first start of the desktop app the page explains that the email is only used to sign in on that computer and
+  is not sent to Coste360.
+- No migration.
+
+<Aside type="caution">
+  With the default (7 days) whoever uses the panel at least once a week now stays signed in up to 30 days; before,
+  they were signed out 7 days after signing in. On a shared computer choose a shorter time.
+</Aside>
+
 ## 1.1.5 — Windows tests
 
 - The Windows desktop app is now checked by automated tests on Windows on every change. No functional change.
