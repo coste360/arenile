@@ -6,6 +6,16 @@ Il formato segue [Keep a Changelog](https://keepachangelog.com/it-IT/1.1.0/) e i
 
 ## [Unreleased]
 
+### Corretto
+- **Mappa: `Esc` chiude la scheda della postazione al primo colpo.** Aprendo la scheda compariva da sola
+  l'anteprima del calendario, che assorbiva il primo `Esc`: ora si apre solo passando il mouse su *Calendario*.
+- **Test stabili su `main`.** Il controllo axe non legge più i colori a metà di una transizione e il test del
+  riavvio della desktop aspetta la notifica; i progetti Playwright `mobile` e `mobile-safari` girano uno dopo
+  l'altro, perché l'accettazione M4 cambia i pagamenti dello stabilimento condiviso.
+
+### Sicurezza
+- Modulo `golang.org/x/net` aggiornato a 0.64.0 (GO-2026-7051, GO-2026-7052).
+
 ## [1.2.0] - 2026-12-03
 
 ### Aggiunto

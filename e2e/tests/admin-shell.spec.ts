@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
-import { login } from "./helpers";
+import { login, settleAnimations } from "./helpers";
 
 /** Panel shell (shadcn): light/dark theme from the user menu and the Ctrl+K command palette. */
 
@@ -53,6 +53,7 @@ test("Ctrl+K opens the command palette and navigates to a page", async ({
 
 /** Serious/critical axe violations (WCAG 2.1 AA) on a page, after it settled. */
 async function seriousViolations(page: import("@playwright/test").Page) {
+  await settleAnimations(page);
   const results = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
     .analyze();

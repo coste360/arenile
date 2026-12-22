@@ -119,10 +119,21 @@ func TestLauncher_ConfigurationRestartAndRecoveryMenu(t *testing.T) {
 		}
 		time.Sleep(100 * time.Millisecond)
 	}
-	ui.mu.Lock()
-	notes := strings.Join(ui.notes, "\n")
-	ui.mu.Unlock()
-	if !strings.Contains(notes, T("notify.configuration_applied")) || strings.Contains(notes, T("notify.restore_ok")) {
+	// The launcher notifies after the server is back, so a request may be
+	// answered before the notification: wait for it.
+	notifications := func() string {
+		ui.mu.Lock()
+		defer ui.mu.Unlock()
+		return strings.Join(ui.notes, "\n")
+	}
+	deadline = time.Now().Add(30 * time.Second)
+	for !strings.Contains(notifications(), T("notify.configuration_applied")) {
+		if time.Now().After(deadline) {
+			t.Fatalf("configuration not notified: %q", notifications())
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	if notes := notifications(); strings.Contains(notes, T("notify.restore_ok")) {
 		t.Fatalf("notifications %q", notes)
 	}
 	raw, err := os.ReadFile(filepath.Join(dataDir, configurationFile))

@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { DEMO_DAY } from "./demo-dates";
-import { login } from "./helpers";
+import { login, settleAnimations } from "./helpers";
 
 /**
  * Occupant labels on the operational map (spec 11.3): who occupies a spot,
@@ -40,6 +40,7 @@ const code = (page: Page, label: string) =>
   spot(page, label).locator('[data-map-label="code"]');
 
 async function seriousViolations(page: Page): Promise<string[]> {
+  await settleAnimations(page);
   const results = await new AxeBuilder({ page })
     .include('[data-testid="beach-map"]')
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])

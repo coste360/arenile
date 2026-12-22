@@ -25,6 +25,7 @@ const baseURL = externalBaseURL ?? `http://localhost:${port}`;
 // Evaluated by the runner and by each worker: keep one directory per run.
 process.env.ARENILE_E2E_DATA_DIR ??= mkdtempSync(join(tmpdir(), 'arenile-e2e-'));
 const dataDir = process.env.ARENILE_E2E_DATA_DIR;
+const webkit = !!(process.env.CI || process.env.E2E_WEBKIT);
 
 export default defineConfig({
   testDir: './tests',
@@ -58,18 +59,21 @@ export default defineConfig({
       name: 'm5b',
       use: { ...devices['Desktop Chrome'] },
       testMatch: /m5b\.spec\.ts/,
-      dependencies: ['chromium', 'mobile'],
+      dependencies: ['chromium', 'mobile', ...(webkit ? ['mobile-safari'] : [])],
     },
     // iOS Safari is the main phone browser on Italian beaches (spec 13.2):
     // cross-site iframes, partitioned storage and top navigation from a
     // frame behave differently in WebKit. Needs `playwright install webkit`
     // (CI does; locally set E2E_WEBKIT=1).
-    ...(process.env.CI || process.env.E2E_WEBKIT
+    // After `mobile`: the M4 acceptance switches the payments of the shared
+    // establishment to Stripe and back, so two projects cannot run it at once.
+    ...(webkit
       ? [
           {
             name: 'mobile-safari',
             use: { ...devices['iPhone 14'] },
             testMatch: /(booking|m4-acceptance)\.spec\.ts/,
+            dependencies: ['mobile'],
           },
         ]
       : []),
