@@ -94,6 +94,9 @@ test("a booking created from the new booking sheet appears on the map", async ({
   await expect(moreBeds).toBeDisabled();
   await form.getByRole("button", { name: "Diminuisci Lettino aggiuntivo" }).click();
   await expect(sunbed).toHaveAttribute("aria-valuenow", "1");
+  // The price breakdown is dimmed until the quote of the last change arrives.
+  await expect(form.getByText(/Totale/).first()).toBeVisible();
+  await expect(form.locator('[aria-busy="true"]')).toHaveCount(0);
   await settleAnimations(page);
   const axe = await new AxeBuilder({ page })
     .include('[role="dialog"]')
