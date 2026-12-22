@@ -265,7 +265,8 @@ jobs:
           curl -fsSL -o "$RUNNER_TEMP/llvm-mingw.zip" \
             "https://github.com/mstorsjo/llvm-mingw/releases/download/${LLVM_MINGW_VERSION}/${name}.zip"
           echo "${LLVM_MINGW_SHA256}  $RUNNER_TEMP/llvm-mingw.zip" | sha256sum -c -
-          unzip -q "$RUNNER_TEMP/llvm-mingw.zip" -d "$RUNNER_TEMP"
+          # Windows' own bsdtar reads zip files; the Arm image no longer ships unzip.
+          /c/Windows/System32/tar.exe -xf "$RUNNER_TEMP/llvm-mingw.zip" -C "$RUNNER_TEMP"
           bin="$(cygpath -m "$RUNNER_TEMP/$name/bin")"
           echo "$bin" >> "$GITHUB_PATH"
           {
