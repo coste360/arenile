@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
-import { DEMO_SLUG, demoEstablishment } from "./helpers";
+import { DEMO_SLUG, demoEstablishment, settleAnimations } from "./helpers";
 import { bookableDay } from "./demo-dates";
 
 test("/b/lido-demo shows the establishment name", async ({ page, request }) => {
@@ -46,6 +46,7 @@ test("/b/lido-demo has no serious accessibility violations", async ({
   const { name } = await demoEstablishment(request);
   await page.goto(`/b/${DEMO_SLUG}`);
   await expect(page.getByText(name).first()).toBeVisible();
+  await settleAnimations(page);
   const results = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
     .analyze();
@@ -63,6 +64,7 @@ test("/b/lido-demo has no serious accessibility violations in dark mode", async 
   await page.goto(`/b/${DEMO_SLUG}?theme=dark`);
   await expect(page.getByText(name).first()).toBeVisible();
   await expect(page.locator("html")).toHaveClass(/dark/);
+  await settleAnimations(page);
   const results = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
     .analyze();
@@ -157,11 +159,7 @@ test("/b/lido-demo works at 320px width through the four steps", async ({
   await page.keyboard.press("ArrowDown");
   await expect(sunbed).toHaveAttribute("aria-valuenow", "1");
   await noSidewaysScroll("3 Cosa");
-  // Let the buttons' enable/disable transitions finish: axe samples colours
-  // mid-transition otherwise (seen on WebKit in CI).
-  await page.waitForFunction(() =>
-    document.getAnimations().every((a) => a.playState !== "running"),
-  );
+  await settleAnimations(page);
   const axe = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
     .analyze();

@@ -51,6 +51,24 @@ export async function login(page: Page): Promise<void> {
   ownerCookies = await page.context().cookies();
 }
 
+/**
+ * Makes the page safe to sample with axe, which reads colours mid-transition
+ * otherwise. Waiting for the running animations is not enough: a response
+ * that arrives while axe runs (a quote enabling "Continua") starts a new one.
+ * With reduced motion the theme makes every transition instant.
+ */
+export async function settleAnimations(page: Page): Promise<void> {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  // Endless animations (spinners, skeletons) never settle and are ignored.
+  await page.waitForFunction(() =>
+    document
+      .getAnimations()
+      .every(
+        (a) => a.playState !== "running" || a.effect?.getComputedTiming().iterations === Infinity,
+      ),
+  );
+}
+
 /** Establishment switcher in the sidebar header ("Arenile Stabilimento: <name>"). */
 export function establishmentSwitcher(page: Page) {
   return page.getByRole("button", { name: /Stabilimento:\s*/ });

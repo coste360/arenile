@@ -58,7 +58,9 @@ export function SpotCalendarButton({
   return (
     <>
       <HoverCard openDelay={400} closeDelay={100}>
-        <HoverCardTrigger asChild>
+        {/* Radix also opens on focus, and the sheet focuses this button when it
+            opens: the preview would pop up unasked and take the first Escape. */}
+        <HoverCardTrigger asChild onFocus={(e) => e.preventDefault()}>
           <Button variant="outline" onClick={() => setOpen(true)}>
             <CalendarDaysIcon aria-hidden="true" />
             {t('calendar.open')}

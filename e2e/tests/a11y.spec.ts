@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { DEMO_SLUG, login } from "./helpers";
+import { DEMO_SLUG, login, settleAnimations } from "./helpers";
 import { bookableDay, daysBetween, isoOfCalendarName } from "./demo-dates";
 
 /**
@@ -25,15 +25,7 @@ async function seriousViolations(
   page: Page,
   opts: { disable?: string[]; exclude?: string } = {},
 ): Promise<string[]> {
-  // axe samples colours mid-transition otherwise; endless animations
-  // (spinners, skeletons) never settle and are ignored.
-  await page.waitForFunction(() =>
-    document
-      .getAnimations()
-      .every(
-        (a) => a.playState !== "running" || a.effect?.getComputedTiming().iterations === Infinity,
-      ),
-  );
+  await settleAnimations(page);
   let builder = new AxeBuilder({ page }).withTags(AXE_TAGS);
   if (opts.disable?.length) builder = builder.disableRules(opts.disable);
   if (opts.exclude) builder = builder.exclude(opts.exclude);
@@ -137,6 +129,8 @@ test.describe("public booking page", () => {
     // 3. Cosa.
     await expect(page.getByRole("heading", { name: "3. Cosa" })).toBeFocused();
     await page.getByRole("radio", { name: /^Base/ }).click();
+    // Enabled once the quote has arrived: the state to check (axe skips disabled buttons).
+    await expect(page.getByRole("button", { name: "Continua" })).toBeEnabled();
     expect(await seriousViolations(page), "3 Cosa").toEqual([]);
     await page.getByRole("button", { name: "Continua" }).click();
 
