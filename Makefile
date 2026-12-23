@@ -264,9 +264,14 @@ endif
 lighthouse: build ## Lighthouse mobile (rete e CPU rallentate) sulla pagina pubblica: stampa punteggi e LCP con gli obiettivi della specifica (solo avvisi)
 	node e2e/lighthouse/run.mjs
 
+# Only the packages with a time budget, one at a time (-p 1): next to the other
+# packages the clock measures their load, not the operation under test.
 .PHONY: test-perf
 test-perf: ## Budget di tempo dei test Go con ARENILE_PERF_BUDGETS=1 (workflow Performance, non bloccante)
-	@ARENILE_PERF_BUDGETS=1 POSTGRES_IMAGE=$(POSTGRES_IMAGE) scripts/with-postgres.sh test-perf go test -count=1 -tags=integration $(PKG)
+	@set -euo pipefail; \
+	pkgs="$$(grep -rlE 'storetest\.(Perf|Budget)\(' internal --include='*_test.go' | xargs -n1 dirname | sort -u | sed 's|^|./|')"; \
+	if [ -z "$$pkgs" ]; then echo "test-perf: nessun test con un budget di tempo trovato" >&2; exit 1; fi; \
+	ARENILE_PERF_BUDGETS=1 POSTGRES_IMAGE=$(POSTGRES_IMAGE) scripts/with-postgres.sh test-perf go test -count=1 -p 1 -v -tags=integration $$pkgs
 
 .PHONY: e2e-perf
 e2e-perf: build ## Budget di tempo end-to-end con ARENILE_PERF_BUDGETS=1: Lighthouse e prenotazione M4 (workflow Performance, non bloccante)
