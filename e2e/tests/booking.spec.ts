@@ -159,6 +159,9 @@ test("/b/lido-demo works at 320px width through the four steps", async ({
   await page.keyboard.press("ArrowDown");
   await expect(sunbed).toHaveAttribute("aria-valuenow", "1");
   await noSidewaysScroll("3 Cosa");
+  // Disabled until the quote of the last change arrives: axe must not scan
+  // while it switches (it would pair the enabled button with the dimmed colour).
+  await expect(page.getByRole("button", { name: "Continua" })).toBeEnabled();
   await settleAnimations(page);
   const axe = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
